@@ -187,6 +187,10 @@ function parseJobSummary(raw: unknown): AgentCronJobSummary | null {
 			o.telegramNotify != null || o.TelegramNotify != null
 				? Boolean(o.telegramNotify ?? o.TelegramNotify)
 				: undefined,
+		omitHistory:
+			o.omitHistory != null || o.OmitHistory != null
+				? Boolean(o.omitHistory ?? o.OmitHistory)
+				: undefined,
 		createdAt: String(o.createdAt ?? o.CreatedAt ?? '').trim() || undefined,
 		updatedAt: String(o.updatedAt ?? o.UpdatedAt ?? '').trim() || undefined,
 		lastRunAt: String(o.lastRunAt ?? o.LastRunAt ?? '').trim() || undefined,
@@ -268,6 +272,9 @@ function buildAddCronJobBodyFields(input: AddCronJobInput): Record<string, unkno
 	}
 	if (input.telegramNotify != null) {
 		fields.telegramNotify = input.telegramNotify;
+	}
+	if (input.omitHistory != null) {
+		fields.omitHistory = input.omitHistory;
 	}
 	return fields;
 }
@@ -666,6 +673,9 @@ export async function buildUpdateCronJob(
 				}
 				if (parsed.data.telegramNotify != null) {
 					fields.telegramNotify = parsed.data.telegramNotify;
+				}
+				if (parsed.data.omitHistory != null) {
+					fields.omitHistory = parsed.data.omitHistory;
 				}
 				return fields;
 			},

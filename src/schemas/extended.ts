@@ -1021,6 +1021,7 @@ export const AgentCronJobSummarySchema = z.object({
 	conversationId: z.string(),
 	deleteAfterRun: z.boolean().optional(),
 	telegramNotify: z.boolean().optional(),
+	omitHistory: z.boolean().optional(),
 	createdAt: z.string().optional(),
 	updatedAt: z.string().optional(),
 	lastRunAt: z.string().optional(),
@@ -1102,6 +1103,7 @@ export const AddCronJobInputSchema = z
 		enabled: z.boolean().optional(),
 		deleteAfterRun: z.boolean().optional(),
 		telegramNotify: z.boolean().optional(),
+		omitHistory: z.boolean().optional(),
 	})
 	.strict();
 
@@ -1115,6 +1117,7 @@ export const UpdateCronJobInputSchema = z
 		schedule: AgentCronScheduleInputSchema.optional(),
 		deleteAfterRun: z.boolean().optional(),
 		telegramNotify: z.boolean().optional(),
+		omitHistory: z.boolean().optional(),
 	})
 	.strict()
 	.refine(data => Boolean(data.id || data.name), {
