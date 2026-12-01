@@ -1122,6 +1122,20 @@ export const MpaWalletStatusSchema = z
 		feeTokenDecimals: z.number().optional(),
 		remainingNonces: z.number().optional(),
 		globalNonce: z.number().optional(),
+		storedGlobalNonce: z
+			.number()
+			.optional()
+			.describe(
+				'Per-KeyGen counter for register and syncBilling. Differs from globalNonce while a veCTM waiver overlays the holder.',
+			),
+		veCtmShare: z
+			.boolean()
+			.optional()
+			.describe('True when globalNonce and free credits are the group veCTM holder window.'),
+		billingNodeKey: z
+			.string()
+			.optional()
+			.describe('Node key that registered this KeyGen on-chain.'),
 		requiredMinimumTopUpWei: z.string().optional(),
 		requiredMinimumTopUpCtmWei: z.string().optional(),
 		remainingCtmCreditWei: z.string().optional(),

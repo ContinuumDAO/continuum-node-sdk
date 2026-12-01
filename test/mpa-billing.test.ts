@@ -103,6 +103,9 @@ test('MpaWalletStatusSchema accepts billing month fields', () => {
 		payMonthDisabledReason: null,
 		monthlyFeeWei: '500000',
 		remainingDepositWei: '1000000',
+		storedGlobalNonce: 46,
+		veCtmShare: true,
+		billingNodeKey: 'aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899',
 	});
 	assert.equal(parsed.success, true);
 });
