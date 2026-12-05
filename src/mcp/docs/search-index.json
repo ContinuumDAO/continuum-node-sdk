@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-11-30T01:35:17.553Z",
+  "generatedAt": "2026-12-03T15:54:26.111Z",
   "pages": [
     {
       "path": "ContinuumDAO/C3Caller/C3CallerDemo",
@@ -1719,7 +1719,9 @@
         "What a plugin contains",
         "Plugin coding",
         "Charts, analysis, trade ideas, and DeFi",
+        "Figures",
         "Instructions and other skills",
+        "Slash arguments",
         "Tools already on the node",
         "Webhooks",
         "Publish a plugin",
@@ -1743,6 +1745,8 @@
         "Chain configs, assets, and contacts",
         "DeFi",
         "Market data",
+        "Figures",
+        "quantlib",
         "Tools the agent already has",
         "Plugin skill",
         "Other skills",
@@ -1790,10 +1794,22 @@
           "excerpt": "The instructions say which of these to use, and how to combine the numbers. Piece What the agent does Charts Reads candlestick prices from the sources in AI charting and can draw them Technical analysis Runs indicators such as a moving average, RSI, or MACD on those prices. Technical analysis Trade "
         },
         {
+          "id": "figures",
+          "title": "Figures",
+          "level": 4,
+          "excerpt": "A plugin can return a figure instead of drawing it. The document kind is continuum/figure/v1 . The node app and the Telegram Mini App draw it. The plugin does not return SVG or HTML, and it does not import Vega or Plotly. A 2D figure is Vega Lite: line, bar, point, area, rect, or rule, with the rows"
+        },
+        {
           "id": "instructions-and-other-skills",
           "title": "Instructions and other skills",
           "level": 4,
           "excerpt": "Write the order of steps, the inputs, and what to do with the result. The / command loads those instructions. The same instructions can load other skills already on the node. A chart skill or a trade idea skill stays the source of those rules. The plugin says when to load it."
+        },
+        {
+          "id": "slash-arguments",
+          "title": "Slash arguments",
+          "level": 4,
+          "excerpt": "The grey text after /name is argument hint in prompts/<name .md . The chat reads that field. Write every slot as <required or [optional] . Required slots are taken from the left and then drop off. An optional slot stays until its own word is typed, so the rest of the hint remains on the line. [dry r"
         },
         {
           "id": "tools-already-on-the-node",
@@ -1823,7 +1839,7 @@
           "id": "for-ai-agents-plugins",
           "title": "For AI agents — plugins",
           "level": 3,
-          "excerpt": "search continuum docs ( MPA plugins / install plugin / publish plugin / plugin coding / create a plugin / adapt plugin ) then get continuum doc path ContinuumDAO/MPAWallet/AIHarness/Plugins section for ai agents plugins . Package layout, entrypoint imports, Telegram and KeyGen sends, tool names, ada"
+          "excerpt": "search continuum docs ( MPA plugins / install plugin / publish plugin / plugin coding / create a plugin / adapt plugin / option figure / quantlib ) then get continuum doc path ContinuumDAO/MPAWallet/AIHarness/Plugins section for ai agents plugins . Package layout, entrypoint imports, figures, Telegr"
         },
         {
           "id": "import-a-claude-codex-or-pi-package",
@@ -1932,6 +1948,18 @@
           "title": "Market data",
           "level": 5,
           "excerpt": "Market data imports @continuumdao/ctm market data through importMarket , and only for a subpath named in marketModules ( ta , ohlcv , trade ideas )."
+        },
+        {
+          "id": "figures",
+          "title": "Figures",
+          "level": 5,
+          "excerpt": "A tool result that contains continuum/figure/v1 is a figure. The host checks it, stores it, and shows the model a short summary. The node app and the Telegram Mini App draw the document. Do not return SVG or HTML. Do not import vega , vega lite , or plotly . renderer is vega lite or plotly . Vega Li"
+        },
+        {
+          "id": "quantlib",
+          "title": "quantlib",
+          "level": 5,
+          "excerpt": "@continuumdao/quantlib ships in the plugin directory. The node image does not provide it. openOptionsDatabase reads user folder/data/databases/options.sqlite with query only . optionsFigure returns the figure for payoff , smile , smile3d , surface , surfaceFit , term , risk , oiStrike , or oiExpiry "
         },
         {
           "id": "tools-the-agent-already-has",
