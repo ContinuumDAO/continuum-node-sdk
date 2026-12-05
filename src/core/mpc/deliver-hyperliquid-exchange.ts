@@ -13,16 +13,41 @@ function normalizeHex(value: string): string {
 	return trimmed.startsWith('0x') ? trimmed : `0x${trimmed}`;
 }
 
+function recoveryId(value: unknown): number | null {
+	if (typeof value === 'number' && Number.isFinite(value)) {
+		if (value === 0) return 27;
+		if (value === 1) return 28;
+		if (value === 27 || value === 28) return value;
+		return null;
+	}
+	if (typeof value !== 'string') return null;
+	const text = value.trim().toLowerCase().replace(/^0x/, '');
+	if (text === '0' || text === '00' || text === '1b' || text === '27') return 27;
+	if (text === '1' || text === '01' || text === '1c' || text === '28') return 28;
+	return null;
+}
+
+function partsFromHex(hex: string): Eip712SignatureParts | null {
+	const body = hex.trim().replace(/^0x/i, '').toLowerCase();
+	if (!/^[0-9a-f]+$/.test(body) || body.length !== 130) return null;
+	const v = recoveryId(body.slice(128));
+	if (v == null) return null;
+	return {r: normalizeHex(body.slice(0, 64)), s: normalizeHex(body.slice(64, 128)), v};
+}
+
+/** Node results store sigr, sigs, and sigrecover. r, s, v are the same signature. */
 export function extractEip712SignatureParts(
 	result: Record<string, unknown>,
 ): Eip712SignatureParts | null {
-	const r = result.r ?? result.R;
-	const s = result.s ?? result.S;
-	let v = result.v ?? result.V;
-	if (typeof r !== 'string' || typeof s !== 'string') return null;
-	if (typeof v === 'string') v = Number.parseInt(v, 10);
-	if (typeof v !== 'number' || !Number.isFinite(v)) return null;
-	return {r: normalizeHex(r), s: normalizeHex(s), v};
+	const r = result.r ?? result.R ?? result.sigr ?? result.Sigr;
+	const s = result.s ?? result.S ?? result.sigs ?? result.Sigs;
+	const v = recoveryId(result.v ?? result.V ?? result.sigrecover ?? result.Sigrecover);
+	if (typeof r === 'string' && r.trim() && typeof s === 'string' && s.trim() && v != null) {
+		return {r: normalizeHex(r), s: normalizeHex(s), v};
+	}
+	const hex = result.ethereumsignature ?? result.EthereumSignature ?? result.signaturehex ?? result.SignatureHex;
+	if (typeof hex !== 'string') return null;
+	return partsFromHex(hex);
 }
 
 export function parseHyperliquidExchangeApiError(response: unknown): string | null {
@@ -35,6 +60,23 @@ export function parseHyperliquidExchangeApiError(response: unknown): string | nu
 		if (typeof inner === 'string' && inner.trim()) return inner.trim();
 		if (inner != null) return JSON.stringify(inner);
 		return 'Hyperliquid exchange returned status err.';
+	}
+	const nested = hyperliquidOrderStatusError(o.response ?? o);
+	if (nested) return nested;
+	return null;
+}
+
+/** A status of ok can still reject one order. That rejection is not a resting stop. */
+function hyperliquidOrderStatusError(response: unknown): string | null {
+	if (response == null || typeof response !== 'object' || Array.isArray(response)) return null;
+	const data = (response as Record<string, unknown>).data;
+	if (data == null || typeof data !== 'object' || Array.isArray(data)) return null;
+	const statuses = (data as Record<string, unknown>).statuses;
+	if (!Array.isArray(statuses)) return null;
+	for (const status of statuses) {
+		if (status == null || typeof status !== 'object' || Array.isArray(status)) continue;
+		const error = (status as Record<string, unknown>).error;
+		if (typeof error === 'string' && error.trim()) return error.trim();
 	}
 	return null;
 }

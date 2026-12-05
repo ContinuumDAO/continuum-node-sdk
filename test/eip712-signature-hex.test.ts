@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
+import {extractEip712SignatureParts, parseHyperliquidExchangeApiError} from '../src/core/mpc/deliver-hyperliquid-exchange.ts';
 import {eip712DetailForLeg, eip712SignatureHexFromResult, getEip712Delivery, getEip712LegsFromDetail} from '../src/core/mpc/eip712-sign-request.ts';
 
 describe('Derive signature recovery byte', () => {
@@ -17,6 +18,13 @@ describe('Derive signature recovery byte', () => {
 		const sell = eip712SignatureHexFromResult({ethereumsignature: r + s + '01'});
 		assert.equal(sell, `0x${r}${s}1c`);
 		assert.equal(eip712SignatureHexFromResult({signaturehex: r + s}), undefined);
+		const parts = extractEip712SignatureParts({sigr: r, sigs: s, sigrecover: '00', signaturehex: r + s});
+		assert.deepEqual(parts, {r: `0x${r}`, s: `0x${s}`, v: 27});
+		const rejected = parseHyperliquidExchangeApiError({
+			status: 'ok',
+			response: {type: 'order', data: {statuses: [{error: 'Invalid TP/SL price. asset=0'}]}},
+		});
+		assert.equal(rejected, 'Invalid TP/SL price. asset=0');
 	});
 
 	it('delivers a later Derive leg instead of repeating the first order', () => {
