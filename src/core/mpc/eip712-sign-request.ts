@@ -196,11 +196,15 @@ export function eip712DetailForLeg(
 	detail: Record<string, unknown>,
 	leg: Eip712Leg,
 ): Record<string, unknown> {
+	// The API field is ExtraJSON. A lowercase extraJSON does not replace it, so every
+	// leg was delivered as the first order and the later signature failed.
+	const extraJSON = JSON.stringify({
+		signRequestKind: EIP712_SIGN_REQUEST_KIND,
+		eip712: [leg],
+	});
 	return {
 		...detail,
-		extraJSON: JSON.stringify({
-			signRequestKind: EIP712_SIGN_REQUEST_KIND,
-			eip712: [leg],
-		}),
+		ExtraJSON: extraJSON,
+		extraJSON,
 	};
 }
