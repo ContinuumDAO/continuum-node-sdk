@@ -153,28 +153,43 @@ export function eip712SignResultAtIndex(
 	return {};
 }
 
+/** MPC stores the recovery id as 00 or 01. Ethereum and Derive require 1b or 1c. */
+function eip712RecoveryByte(vRaw: unknown): '1b' | '1c' | undefined {
+	if (typeof vRaw === 'number' && Number.isFinite(vRaw)) {
+		if (vRaw === 0 || vRaw === 27) return '1b';
+		if (vRaw === 1 || vRaw === 28) return '1c';
+		return undefined;
+	}
+	if (typeof vRaw !== 'string') return undefined;
+	const text = vRaw.trim().toLowerCase().replace(/^0x/, '');
+	if (text === '0' || text === '00' || text === '1b' || text === '27') return '1b';
+	if (text === '1' || text === '01' || text === '1c' || text === '28') return '1c';
+	return undefined;
+}
+
+function eip712Scalar(value: string): string | undefined {
+	const body = value.trim().replace(/^0x/i, '').toLowerCase();
+	if (!/^[0-9a-f]+$/.test(body) || body.length > 64) return undefined;
+	return body.padStart(64, '0');
+}
+
 export function eip712SignatureHexFromResult(result: Record<string, unknown>): string | undefined {
-	const hex = result.signaturehex ?? result.SignatureHex ?? result.ethereumsignature ?? result.EthereumSignature;
-	if (typeof hex === 'string' && hex.trim()) {
-		const body = hex.trim().replace(/^0x/i, '');
-		// A 64-byte r||s has no recovery byte. Derive rejects it. Fall through when r, s, v exist.
-		if (body.length !== 128) return hex.trim().startsWith('0x') ? hex.trim() : `0x${body}`;
-	}
-	const r = result.r ?? result.R ?? result.sigr ?? result.Sigr;
-	const s = result.s ?? result.S ?? result.sigs ?? result.Sigs;
+	const rRaw = result.r ?? result.R ?? result.sigr ?? result.Sigr;
+	const sRaw = result.s ?? result.S ?? result.sigs ?? result.Sigs;
 	const vRaw = result.v ?? result.V ?? result.sigrecover ?? result.Sigrecover;
-	if (typeof r !== 'string' || typeof s !== 'string' || !r.trim() || !s.trim()) return undefined;
-	let v = 27;
-	if (typeof vRaw === 'number' && (vRaw === 27 || vRaw === 28)) v = vRaw;
-	else if (typeof vRaw === 'string') {
-		const t = vRaw.trim();
-		if (t === '27' || t === '28') v = Number(t);
-		else if (/^[0-9a-fA-F]+$/.test(t)) v = 27 + parseInt(t, 16);
+	if (typeof rRaw === 'string' && typeof sRaw === 'string') {
+		const r = eip712Scalar(rRaw);
+		const s = eip712Scalar(sRaw);
+		const v = eip712RecoveryByte(vRaw);
+		if (r && s && v) return `0x${r}${s}${v}`;
 	}
-	if (v !== 27 && v !== 28) return undefined;
-	const rHex = r.replace(/^0x/i, '').padStart(64, '0');
-	const sHex = s.replace(/^0x/i, '').padStart(64, '0');
-	return `0x${rHex}${sHex}${v === 27 ? '1b' : '1c'}`;
+	const hex = result.ethereumsignature ?? result.EthereumSignature ?? result.signaturehex ?? result.SignatureHex;
+	if (typeof hex !== 'string' || !hex.trim()) return undefined;
+	const body = hex.trim().replace(/^0x/i, '').toLowerCase();
+	if (!/^[0-9a-f]+$/.test(body) || body.length !== 130) return undefined;
+	const v = eip712RecoveryByte(body.slice(128));
+	if (!v) return undefined;
+	return `0x${body.slice(0, 128)}${v}`;
 }
 
 export function eip712DetailForLeg(
