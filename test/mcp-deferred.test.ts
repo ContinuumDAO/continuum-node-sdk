@@ -132,6 +132,8 @@ test('classifyDefiToolPack splits continuum-dao, hyperliquid, and uniswap packs'
 	assert.equal(classifyDefiToolPack('ctm_derive_margin_simulation'), 'options');
 	assert.equal(classifyDefiToolPack('ctm_derive_build_send_rfq_multisign'), 'options');
 	assert.equal(classifyDefiToolPack('ctm_derive_build_cancel_rfq_multisign'), 'options');
+	assert.equal(classifyDefiToolPack('ctm_derive_option_settlement_quote'), 'options');
+	assert.equal(classifyDefiToolPack('ctm_derive_build_settle_option_multisign'), 'orders');
 	assert.equal(classifyDefiToolPack('ctm_derive_build_hedge_book_multisign'), 'orders');
 	assert.equal(classifyDefiToolPack('ctm_derive_build_cancel_trigger_order_multisign'), 'orders');
 	assert.equal(classifyDefiToolPack('ctm_derive_build_transfer_positions_multisign'), 'transfer');
