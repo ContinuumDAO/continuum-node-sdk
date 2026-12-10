@@ -675,8 +675,10 @@ function setupCodeFromTradeIdea(idea: TradeIdea): string {
 			return fromSetup(s.setup.setupPurposeCode) || tradeSetupPurposeCode({analysisType: 'divergence'});
 		case 'candlestick':
 			return tradeSetupPurposeCode({analysisType: 'candlestick'});
-		default:
-			return 'trade';
+		default: {
+			const setup = s.setup as {setupPurposeCode?: string};
+			return fromSetup(setup.setupPurposeCode) || 'trade';
+		}
 	}
 }
 

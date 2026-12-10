@@ -40,6 +40,7 @@ const OHLCV_CONSUMER_TOOL_NAMES = new Set([
 	'analyze_ichimoku',
 	'analyze_z_score',
 	'analyze_moving_averages',
+	'analyze_macd_crossover',
 	'analyze_candlestick_patterns',
 	'analyze_chart_patterns',
 	'calculate_key_levels',

@@ -1421,6 +1421,7 @@ export const TOOL_GROUP_BY_NAME: Record<string, string> = {
 	analyze_ichimoku: 'chart:indicators',
 	analyze_z_score: 'chart:indicators',
 	analyze_moving_averages: 'chart:indicators',
+	analyze_macd_crossover: 'chart:indicators',
 	analyze_divergence: 'chart:patterns',
 	analyze_candlestick_patterns: 'chart:patterns',
 	analyze_chart_patterns: 'chart:patterns',

@@ -62,6 +62,11 @@ import {
 	analyzeMovingAverages,
 } from '../core/chart/analysis/moving-averages-analyze-tools.js';
 import {
+	AnalyzeMacdCrossoverInputSchema,
+	AnalyzeMacdCrossoverOutputSchema,
+	analyzeMacdCrossover,
+} from '../core/chart/analysis/macd-crossover-analyze-tools.js';
+import {
 	AnalyzeDivergenceInputSchema,
 	AnalyzeDivergenceOutputSchema,
 	analyzeDivergence,
@@ -631,6 +636,19 @@ export function registerChartTools(server: McpServer): void {
 			outputSchema: AnalyzeMovingAveragesOutputSchema,
 		},
 		async (input: unknown) => analysisToolResult(await analyzeMovingAverages(input)),
+	);
+
+	/* @mcp-codemod-error Could not verify `inputSchema` is a schema object. Raw shapes are deprecated in v2 — pass a Standard Schema object (e.g. z.object({ … })); no change is needed if it already is one. | Could not verify `outputSchema` is a schema object. Raw shapes are deprecated in v2 — pass a Standard Schema object (e.g. z.object({ … })); no change is needed if it already is one. */
+	server.registerTool(
+		'analyze_macd_crossover',
+		{
+			description:
+				ANALYSIS_ONLY_PREFIX +
+				'MACD 12/26/9 pullback crossover: long when MACD crosses above signal below zero after pullbackBars under zero; short on the mirror above zero.',
+			inputSchema: AnalyzeMacdCrossoverInputSchema,
+			outputSchema: AnalyzeMacdCrossoverOutputSchema,
+		},
+		async (input: unknown) => analysisToolResult(await analyzeMacdCrossover(input)),
 	);
 
 	/* @mcp-codemod-error Could not verify `inputSchema` is a schema object. Raw shapes are deprecated in v2 — pass a Standard Schema object (e.g. z.object({ … })); no change is needed if it already is one. | Could not verify `outputSchema` is a schema object. Raw shapes are deprecated in v2 — pass a Standard Schema object (e.g. z.object({ … })); no change is needed if it already is one. */
