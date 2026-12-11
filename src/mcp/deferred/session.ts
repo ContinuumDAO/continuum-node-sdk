@@ -306,8 +306,9 @@ export const CATALOG_SEARCH_STOPWORDS: ReadonlySet<string> = new Set([
 	'would',
 	'you',
 	'your',
-	// Weak verb: add_* tools otherwise outrank real intent tokens (ichimoku, chain, …).
+	// Weak verbs: add_* and set_* tools otherwise outrank real intent tokens.
 	'add',
+	'set',
 ]);
 
 /** Pure catalog search used by DeferredToolSession and utterance tests. */
