@@ -300,6 +300,8 @@ const CalculateChartPatternDrawingsMcpInputSchema = z
 		breakTolerancePct: z.number().min(0).max(300).optional(),
 		breakStopMode: z.enum(['price', 'atr']).optional(),
 		breakStopPct: z.number().min(0).max(300).optional(),
+		limitProximityMode: z.enum(['price', 'atr']).optional(),
+		limitProximityPct: z.number().min(0).max(300).optional(),
 		triangleWindowBars: z.number().int().min(12).max(2000).optional(),
 		mergeLive: z.boolean().optional(),
 	})
@@ -326,6 +328,7 @@ const CalculateChartPatternDrawingsMcpInputSchema = z
 		};
 		check(data.breakToleranceMode, data.breakTolerancePct, 'breakTolerancePct', 'breakToleranceMode');
 		check(data.breakStopMode, data.breakStopPct, 'breakStopPct', 'breakStopMode');
+		check(data.limitProximityMode, data.limitProximityPct, 'limitProximityPct', 'limitProximityMode');
 	});
 
 const ApplyChartPatternDrawingsMcpInputSchema = z.preprocess(

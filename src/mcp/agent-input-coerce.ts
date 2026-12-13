@@ -123,6 +123,7 @@ export const AGENT_NUMERIC_ARG_KEYS = new Set<string>([
 	'priceLo',
 	'priorityFee',
 	'breakStopPct',
+	'limitProximityPct',
 	'breakTolerancePct',
 	'triangleWindowBars',
 	'retestAtrMultiplier',
