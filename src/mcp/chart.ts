@@ -296,11 +296,37 @@ const CalculateChartPatternDrawingsMcpInputSchema = z
 		retestAtrMultiplier: z.number().min(0.1).max(5).optional(),
 		entryMode: z.enum(['retest', 'immediate']).optional(),
 		insideEntry: z.enum(['bounce', 'none']).optional(),
-		breakTolerancePct: z.number().min(0).max(5).optional(),
+		breakToleranceMode: z.enum(['price', 'atr']).optional(),
+		breakTolerancePct: z.number().min(0).max(300).optional(),
+		breakStopMode: z.enum(['price', 'atr']).optional(),
+		breakStopPct: z.number().min(0).max(300).optional(),
+		triangleWindowBars: z.number().int().min(12).max(2000).optional(),
 		mergeLive: z.boolean().optional(),
 	})
 	.merge(tradeDeskUniversalInputSchema)
-	.strict();
+	.strict()
+	.superRefine((data, ctx) => {
+		const check = (
+			mode: 'price' | 'atr' | undefined,
+			pct: number | undefined,
+			pctName: string,
+			modeName: string,
+		) => {
+			if (pct == null) {
+				return;
+			}
+			const resolved = mode ?? 'price';
+			const max = resolved === 'atr' ? 300 : 5;
+			if (pct > max) {
+				ctx.addIssue({
+					code: 'custom',
+					message: `${pctName} must be between 0 and ${max} when ${modeName} is ${resolved}.`,
+				});
+			}
+		};
+		check(data.breakToleranceMode, data.breakTolerancePct, 'breakTolerancePct', 'breakToleranceMode');
+		check(data.breakStopMode, data.breakStopPct, 'breakStopPct', 'breakStopMode');
+	});
 
 const ApplyChartPatternDrawingsMcpInputSchema = z.preprocess(
 	(raw: unknown) => {
