@@ -303,6 +303,7 @@ const CalculateChartPatternDrawingsMcpInputSchema = z
 		limitProximityMode: z.enum(['price', 'atr']).optional(),
 		limitProximityPct: z.number().min(0).max(300).optional(),
 		triangleWindowBars: z.number().int().min(12).max(2000).optional(),
+		handleMaxBars: z.number().int().min(4).max(500).optional(),
 		mergeLive: z.boolean().optional(),
 	})
 	.merge(tradeDeskUniversalInputSchema)
