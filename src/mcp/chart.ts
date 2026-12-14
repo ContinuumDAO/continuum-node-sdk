@@ -304,6 +304,8 @@ const CalculateChartPatternDrawingsMcpInputSchema = z
 		limitProximityPct: z.number().min(0).max(300).optional(),
 		triangleWindowBars: z.number().int().min(12).max(2000).optional(),
 		handleMaxBars: z.number().int().min(4).max(500).optional(),
+		approachFractionNear: z.number().gt(0).lt(1).optional(),
+		approachFractionFar: z.number().gt(0).lte(1).optional(),
 		mergeLive: z.boolean().optional(),
 	})
 	.merge(tradeDeskUniversalInputSchema)
@@ -330,6 +332,14 @@ const CalculateChartPatternDrawingsMcpInputSchema = z
 		check(data.breakToleranceMode, data.breakTolerancePct, 'breakTolerancePct', 'breakToleranceMode');
 		check(data.breakStopMode, data.breakStopPct, 'breakStopPct', 'breakStopMode');
 		check(data.limitProximityMode, data.limitProximityPct, 'limitProximityPct', 'limitProximityMode');
+		const near = data.approachFractionNear ?? 0.1;
+		const far = data.approachFractionFar ?? 0.2;
+		if (!(near < far)) {
+			ctx.addIssue({
+				code: 'custom',
+				message: 'approachFractionNear must be below approachFractionFar.',
+			});
+		}
 	});
 
 const ApplyChartPatternDrawingsMcpInputSchema = z.preprocess(
