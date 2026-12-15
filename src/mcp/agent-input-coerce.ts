@@ -126,6 +126,7 @@ export const AGENT_NUMERIC_ARG_KEYS = new Set<string>([
 	'limitProximityPct',
 	'breakTolerancePct',
 	'triangleWindowBars',
+	'flatRangeFraction',
 	'handleMaxBars',
 	'approachFractionNear',
 	'approachFractionFar',
