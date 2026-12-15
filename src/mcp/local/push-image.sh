@@ -23,6 +23,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 BUILD_CTX="$(cd "$REPO_ROOT/.." && pwd)"
 DEFI_DIR="$BUILD_CTX/ctm-mpc-defi"
+MARKET_DIR="$BUILD_CTX/ctm-market-data"
 DOCKERFILE="$REPO_ROOT/src/mcp/local/Dockerfile"
 
 OPTIONAL_REGISTRY_ENV="$REPO_ROOT/../mpc-config/.env.docker-registry"
@@ -84,6 +85,65 @@ ensure_defi_dist_current() {
   (cd "$DEFI_DIR" && npm run build)
 }
 
+# docker-overlay-market-data.sh replaces the lock copy only when the sibling version is newer.
+# dist/ is not in git, so build that sibling on the host before the image copies it.
+version_is_newer() {
+  node -e '
+function parts(value) {
+  const [core, pre] = String(value).split("-");
+  return { nums: core.split(".").map((part) => parseInt(part, 10) || 0), pre: pre || "" };
+}
+function cmp(a, b) {
+  const left = parts(a);
+  const right = parts(b);
+  const length = Math.max(left.nums.length, right.nums.length);
+  for (let i = 0; i < length; i++) {
+    const diff = (left.nums[i] || 0) - (right.nums[i] || 0);
+    if (diff) return diff < 0 ? -1 : 1;
+  }
+  if (left.pre === right.pre) return 0;
+  if (!left.pre) return 1;
+  if (!right.pre) return -1;
+  return left.pre < right.pre ? -1 : 1;
+}
+process.exit(cmp(process.argv[1], process.argv[2]) > 0 ? 0 : 1);
+' "$1" "$2"
+}
+
+ensure_market_data_dist_current() {
+  local sibling_ver lock_ver dist newer
+  if [[ ! -f "$MARKET_DIR/package.json" ]]; then
+    echo "==> ctm-market-data sibling is absent; the image keeps the SDK lock version"
+    return 0
+  fi
+  sibling_ver="$(node -p "require('$MARKET_DIR/package.json').version")"
+  lock_ver="$(node -e '
+const lock = require(process.argv[1]);
+const pkg = lock.packages && lock.packages["node_modules/@continuumdao/ctm-market-data"];
+if (!pkg || !pkg.version) process.exit(2);
+process.stdout.write(pkg.version);
+' "$REPO_ROOT/package-lock.json")" || {
+    echo "error: SDK lock has no @continuumdao/ctm-market-data" >&2
+    exit 1
+  }
+  if ! version_is_newer "$sibling_ver" "$lock_ver"; then
+    echo "==> ctm-market-data ${sibling_ver} is not newer than the SDK lock ${lock_ver}"
+    return 0
+  fi
+  dist="$MARKET_DIR/dist/index.js"
+  if [[ ! -f "$dist" || ! -f "$MARKET_DIR/dist/index.d.ts" ]]; then
+    echo "==> ctm-market-data ${sibling_ver} is newer than the SDK lock ${lock_ver}; dist is incomplete; building"
+  else
+    newer="$(find "$MARKET_DIR/src" -type f -newer "$dist" -print -quit || true)"
+    if [[ -z "$newer" ]]; then
+      echo "==> ctm-market-data ${sibling_ver} is newer than the SDK lock ${lock_ver}; dist is current"
+      return 0
+    fi
+    echo "==> ctm-market-data dist is older than ${newer#"$MARKET_DIR/"}; building"
+  fi
+  (cd "$MARKET_DIR" && npm run build)
+}
+
 MCP_RELEASE_SDK_DIR="$REPO_ROOT"
 MCP_RELEASE_DEFI_DIR="$DEFI_DIR"
 MCP_RELEASE_BUILD_CTX="$BUILD_CTX"
@@ -95,6 +155,7 @@ source "$REPO_ROOT/scripts/mcp-release-lib.sh"
 
 release_preflight_mcp
 ensure_defi_dist_current
+ensure_market_data_dist_current
 
 # Default bridge DNS often hangs npm ci during build (~10 min then "Exit handler never called!").
 # host uses the host network stack (Linux). Override: CONTINUUM_MCP_DOCKER_BUILD_NETWORK=default

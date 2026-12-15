@@ -1,6 +1,8 @@
-# Build from parent directory (Code/) — continuum-node-sdk/ plus sibling ctm-mpc-defi/.
-# npm ci installs @continuumdao/ctm-mpc-defi from the lock file; scripts/docker-overlay-defi.sh
-# builds/overlays sibling ctm-mpc-defi so unreleased defi APIs match the SDK.
+# Build from parent directory (Code/) — continuum-node-sdk/ plus sibling ctm-mpc-defi/
+# and ctm-market-data/. npm ci installs both libraries from the lock file.
+# scripts/docker-overlay-defi.sh overlays sibling ctm-mpc-defi so unreleased defi APIs match the SDK.
+# scripts/docker-overlay-market-data.sh overlays sibling ctm-market-data when that package version
+# is newer than the lock. The same version keeps the lock tarball.
 # push-image.sh sets the build context; see src/mcp/local/README.md.
 #
 # October 21, 2026 Node.js security release (22.23.4). Digest-pinned.
@@ -21,7 +23,9 @@ RUN node --version \
 
 COPY continuum-node-sdk/scripts ./scripts
 COPY ctm-mpc-defi ./ctm-mpc-defi-sibling
-RUN bash scripts/docker-overlay-defi.sh /app
+COPY ctm-market-data ./ctm-market-data-sibling
+RUN bash scripts/docker-overlay-defi.sh /app \
+    && bash scripts/docker-overlay-market-data.sh /app
 
 FROM deps AS builder
 
@@ -55,7 +59,9 @@ RUN npm ci --omit=dev --ignore-scripts
 
 COPY continuum-node-sdk/scripts ./scripts
 COPY ctm-mpc-defi ./ctm-mpc-defi-sibling
+COPY ctm-market-data ./ctm-market-data-sibling
 RUN bash scripts/docker-overlay-defi.sh /app \
+    && bash scripts/docker-overlay-market-data.sh /app \
     && pip3 install --break-system-packages --no-cache-dir -r scripts/telegram-search/requirements.txt \
     && pip3 install --break-system-packages --no-cache-dir -r scripts/reddit-search/requirements.txt
 
