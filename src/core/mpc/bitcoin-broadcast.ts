@@ -148,6 +148,15 @@ export async function broadcastBitcoinSignResult(
 		};
 	}
 
+	if (extra?.thorchain?.inboundAddress) {
+		const {assertThorchainVaultUnchanged} = await import('./thorchain-vault-gate.js');
+		const vault = await assertThorchainVaultUnchanged({
+			chain: extra.thorchain.chain,
+			inboundAddress: extra.thorchain.inboundAddress,
+		});
+		if (!vault.ok) return vault;
+	}
+
 	const localTxid = bitcoinTxIdFromRawHex(hex);
 	const secure = extra?.bitcoinSecurityCheck === true;
 	if (secure) {

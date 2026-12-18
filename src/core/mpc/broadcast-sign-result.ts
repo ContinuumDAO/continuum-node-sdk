@@ -597,6 +597,33 @@ export async function broadcastSignResult(
 	const ctx = await createPublicClientForChain(config, built.data.chainId);
 	if (!ctx.ok) return ctx;
 
+	const thorchainRequest = await mpcGetSignRequestById(config, parsed.data.requestId);
+	if (thorchainRequest.ok) {
+		const raw = thorchainRequest.data as Record<string, unknown>;
+		const extraRaw = raw.ExtraJSON ?? raw.extraJSON;
+		let extra: Record<string, unknown> | null = null;
+		if (typeof extraRaw === 'string' && extraRaw.trim()) {
+			try {
+				extra = JSON.parse(extraRaw) as Record<string, unknown>;
+			} catch {
+				extra = null;
+			}
+		} else if (extraRaw && typeof extraRaw === 'object' && !Array.isArray(extraRaw)) {
+			extra = extraRaw as Record<string, unknown>;
+		}
+		const swap = extra?.thorchainSwap;
+		if (swap && typeof swap === 'object' && !Array.isArray(swap)) {
+			const row = swap as Record<string, unknown>;
+			const inboundAddress = typeof row.inboundAddress === 'string' ? row.inboundAddress : '';
+			const chain = typeof row.chain === 'string' ? row.chain : '';
+			if (inboundAddress && chain) {
+				const {assertThorchainVaultUnchanged} = await import('./thorchain-vault-gate.js');
+				const vault = await assertThorchainVaultUnchanged({chain, inboundAddress});
+				if (!vault.ok) return vault;
+			}
+		}
+	}
+
 	const txHashes: string[] = [];
 	const slowBatch = parsed.data.slowBatch === true;
 	for (let i = 0; i < built.data.signedTxHexes.length; i++) {

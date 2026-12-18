@@ -106,6 +106,10 @@ test('classifyDefiToolPack splits continuum-dao, hyperliquid, and uniswap packs'
 	assert.equal(classifyDefiToolPack('ctm_maple_fetch_markets'), 'market-data');
 	assert.equal(classifyDefiToolPack('ctm_maple_fetch_market'), 'market-data');
 	assert.equal(classifyDefiToolPack('ctm_maple_build_deposit_multisign'), 'trading');
+	assert.equal(classifyDefiToolPack('ctm_thorchain_fetch_pools'), 'market-data');
+	assert.equal(classifyDefiToolPack('ctm_thorchain_fetch_quote'), 'market-data');
+	assert.equal(classifyDefiToolPack('ctm_thorchain_build_evm_swap_multisign'), 'trading');
+	assert.equal(classifyDefiToolPack('ctm_thorchain_build_bitcoin_swap_multisign'), 'trading');
 	assert.equal(classifyDefiToolPack('ctm_lido_fetch_steth_apr'), 'market-data');
 	assert.equal(classifyDefiToolPack('ctm_sky_fetch_susds_rate'), 'market-data');
 	assert.equal(classifyDefiToolPack('ctm_ethena_fetch_susde_apy'), 'market-data');

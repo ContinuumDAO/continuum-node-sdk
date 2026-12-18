@@ -453,6 +453,172 @@ export type BitcoinTransferDraft = {
   selectedUtxos: EsploraUtxo[]
 }
 
+const THORCHAIN_MEMO_MAX_BYTES = 80
+
+function thorchainOpReturnScript(memo: string): Buffer {
+  const data = Buffer.from(memo, 'utf8')
+  if (data.length === 0) throw new Error('THORChain memo is empty.')
+  if (data.length > THORCHAIN_MEMO_MAX_BYTES) {
+    throw new Error('THORChain memo is longer than 80 bytes. Bitcoin swaps in this wallet use a short native-asset memo.')
+  }
+  const output = bitcoin.payments.embed({ data: [data] }).output
+  if (!output) throw new Error('Could not encode the THORChain memo.')
+  return output
+}
+
+function thorchainSwapVbytes(scriptType: BitcoinTransferScriptType, outputCount: number, memoBytes: number): number {
+  const base =
+    scriptType === 'p2tr'
+      ? estimateP2trKeyPathTxVbytes(1, outputCount)
+      : estimateTxVbytes(1, outputCount)
+  const plainOutput = scriptType === 'p2tr' ? 43 : 31
+  return base - plainOutput + 10 + memoBytes
+}
+
+/**
+ * THORChain inbound: vout 0 is the Asgard vault, change (when kept) is next, OP_RETURN memo is last.
+ * One input. The sighash commits to that output order.
+ */
+export function buildThorchainBitcoinSwapDraft(params: {
+  network: BitcoinPublicNetwork
+  scriptType: BitcoinTransferScriptType
+  fromAddress: string
+  vaultAddress: string
+  amountSats: bigint
+  memo: string
+  feeRateSatPerVbyte: number
+  utxoPool: EsploraUtxo[]
+  lockedInputs?: EsploraUtxo[]
+}): BitcoinTransferDraft {
+  const { network, scriptType, fromAddress, vaultAddress, amountSats, memo, feeRateSatPerVbyte, utxoPool, lockedInputs } = params
+  const memoBytes = Buffer.byteLength(memo, 'utf8')
+  if (memoBytes > THORCHAIN_MEMO_MAX_BYTES) {
+    throw new Error('THORChain memo is longer than 80 bytes. Bitcoin swaps in this wallet use a short native-asset memo.')
+  }
+  const dust = minRelayOutputSatsForBitcoinScriptType(scriptType)
+  if (amountSats < BigInt(dust)) {
+    throw new Error(`Amount must be at least ${dust} satoshis.`)
+  }
+  if (!Number.isFinite(feeRateSatPerVbyte) || feeRateSatPerVbyte < 1) throw new Error('Invalid fee rate.')
+  const nw = bitcoinJsNetwork(network)
+  const opReturn = thorchainOpReturnScript(memo)
+  let fromScript: Buffer
+  let vaultScript: Buffer
+  let scriptCode: Buffer | undefined
+  try {
+    const payment =
+      scriptType === 'p2tr'
+        ? bitcoin.payments.p2tr({ address: fromAddress, network: nw })
+        : bitcoin.payments.p2wpkh({ address: fromAddress, network: nw })
+    if (!payment.output) throw new Error('Sender address is not valid for this script type.')
+    fromScript = payment.output
+    vaultScript = bitcoin.address.toOutputScript(vaultAddress, nw)
+    if (scriptType === 'p2wpkh') {
+      const code = bitcoin.payments.p2pkh({ hash: payment.hash, network: nw }).output
+      if (!code) throw new Error('Could not build scriptCode for sighash.')
+      scriptCode = code
+    }
+  } catch (error) {
+    throw new Error(error instanceof Error ? error.message : 'Invalid Bitcoin address for this network.')
+  }
+  if (!utxoPool.length) throw new Error('No UTXOs available.')
+  let inputs: EsploraUtxo[] = lockedInputs ? [...lockedInputs] : []
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const useLocked = lockedInputs != null && lockedInputs.length > 0
+    if (useLocked && lockedInputs!.length !== 1) {
+      throw new Error('Bitcoin MPC transfer expects exactly one input UTXO. Consolidate and create a new request.')
+    }
+    let nOut = 3
+    let vbytes = thorchainSwapVbytes(scriptType, nOut, memoBytes)
+    let feeSats = Math.ceil(vbytes * feeRateSatPerVbyte)
+    const need = Number(amountSats) + feeSats
+    if (!useLocked) inputs = selectSingleUtxoForTarget(utxoPool, need)
+    let sumIn = inputs.reduce((s, u) => s + u.value, 0)
+    if (sumIn < need) {
+      if (useLocked) throw new Error('Locked UTXOs no longer cover amount and fee. Create a new request.')
+      continue
+    }
+    let change = sumIn - Number(amountSats) - feeSats
+    nOut = change > dust ? 3 : 2
+    vbytes = thorchainSwapVbytes(scriptType, nOut, memoBytes)
+    feeSats = Math.ceil(vbytes * feeRateSatPerVbyte)
+    change = sumIn - Number(amountSats) - feeSats
+    if (change < 0) {
+      if (useLocked) throw new Error('Locked UTXOs no longer cover amount and fee. Create a new request.')
+      continue
+    }
+    const tx = new bitcoin.Transaction()
+    tx.version = 2
+    for (const u of inputs) {
+      tx.addInput(Buffer.from(u.txid, 'hex').reverse(), u.vout, 0xffffffff)
+    }
+    tx.addOutput(vaultScript, Number(amountSats))
+    let changeSats = 0n
+    if (change > dust) {
+      tx.addOutput(fromScript, change)
+      changeSats = BigInt(change)
+    }
+    tx.addOutput(opReturn, 0)
+    const vbDone = tx.virtualSize?.() ?? thorchainSwapVbytes(scriptType, tx.outs.length, memoBytes)
+    const feeFinal = Math.ceil(vbDone * feeRateSatPerVbyte)
+    const change2 = sumIn - Number(amountSats) - feeFinal
+    if (change2 < 0) {
+      if (useLocked) throw new Error('Locked UTXOs no longer cover amount and fee. Create a new request.')
+      continue
+    }
+    if (change2 > dust && tx.outs.length === 2) {
+      tx.outs.splice(1, 0, { script: fromScript, value: change2 })
+      changeSats = BigInt(change2)
+    } else if (change2 <= dust && tx.outs.length === 3) {
+      tx.outs.splice(1, 1)
+      changeSats = 0n
+    } else if (change2 > dust && tx.outs.length === 3) {
+      tx.outs[1] = { script: fromScript, value: change2 }
+      changeSats = BigInt(change2)
+    }
+    const feeDone = sumIn - Number(amountSats) - Number(changeSats)
+    const minFee = Math.ceil((tx.virtualSize?.() ?? vbDone) * feeRateSatPerVbyte)
+    if (feeDone < minFee) {
+      if (useLocked) throw new Error('Fee too low for current mempool rules; create a new request with a higher fee.')
+      continue
+    }
+    const val0 = inputs[0]?.value
+    if (val0 == null) throw new Error('Missing input value.')
+    const sighash =
+      scriptType === 'p2tr'
+        ? tx.hashForWitnessV1(0, [fromScript], [val0], bitcoin.Transaction.SIGHASH_DEFAULT)
+        : tx.hashForWitnessV0(0, scriptCode!, val0, bitcoin.Transaction.SIGHASH_ALL)
+    return {
+      unsignedTxHex: tx.toHex(),
+      msgHashHex: Buffer.from(sighash).toString('hex'),
+      feeSats: feeDone,
+      feeRateSatPerVbyte,
+      changeSats,
+      inputCount: inputs.length,
+      outputCount: tx.outs.length,
+      vbytesEstimate: tx.virtualSize?.() ?? vbDone,
+      selectedUtxos: inputs,
+    }
+  }
+  throw new Error('Could not converge on fee and change.')
+}
+
+/** Largest vault payment from one UTXO after the memo fee. Null when it is below the THORChain minimum. */
+export function maxThorchainBitcoinSendSats(params: {
+  utxoValue: number
+  feeRateSatPerVbyte: number
+  scriptType: BitcoinTransferScriptType
+  memoBytes: number
+  minimumSats: number
+}): bigint | null {
+  if (!Number.isFinite(params.feeRateSatPerVbyte) || params.feeRateSatPerVbyte < 1) return null
+  const vbytes = thorchainSwapVbytes(params.scriptType, 3, params.memoBytes)
+  const fee = Math.ceil(vbytes * params.feeRateSatPerVbyte)
+  const max = params.utxoValue - fee
+  if (max < params.minimumSats) return null
+  return BigInt(max)
+}
+
 /**
  * Build unsigned witness tx + sighash for input 0 (inputs spend **from** P2WPKH only).
  */
@@ -768,6 +934,17 @@ export type BitcoinTransferPersistedExtra = {
   /** When `feeSpeedTier` is `advanced`, explicit sat/vB used at compose (and Get Sig prefill). */
   feeRateSatPerVbyteAdvanced?: string
   bitcoinSecurityCheck?: boolean
+  thorchain?: {
+    chain: string
+    inboundAddress: string
+    memo: string
+    expiry: number
+    slippageBps: number
+    streamingSlippageBps: number
+    expectedAmountOutHuman: string
+    totalFeeHuman: string
+    feeAsset: string
+  }
 }
 
 export function parseBitcoinTransferExtra(json: unknown): BitcoinTransferPersistedExtra | null {
@@ -816,6 +993,26 @@ export function parseBitcoinTransferExtra(json: unknown): BitcoinTransferPersist
     feeSpeedTier,
     feeRateSatPerVbyteAdvanced: feeRateSatPerVbyteAdvanced || undefined,
     bitcoinSecurityCheck: o.bitcoinSecurityCheck === true,
+    thorchain: thorchainExtra(o.thorchain),
+  }
+}
+
+function thorchainExtra(value: unknown): BitcoinTransferPersistedExtra['thorchain'] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const row = value as Record<string, unknown>
+  const inboundAddress = typeof row.inboundAddress === 'string' ? row.inboundAddress.trim() : ''
+  const chain = typeof row.chain === 'string' ? row.chain.trim() : ''
+  if (!inboundAddress || !chain) return undefined
+  return {
+    chain,
+    inboundAddress,
+    memo: typeof row.memo === 'string' ? row.memo : '',
+    expiry: typeof row.expiry === 'number' ? row.expiry : 0,
+    slippageBps: typeof row.slippageBps === 'number' ? row.slippageBps : 0,
+    streamingSlippageBps: typeof row.streamingSlippageBps === 'number' ? row.streamingSlippageBps : 0,
+    expectedAmountOutHuman: typeof row.expectedAmountOutHuman === 'string' ? row.expectedAmountOutHuman : '',
+    totalFeeHuman: typeof row.totalFeeHuman === 'string' ? row.totalFeeHuman : '',
+    feeAsset: typeof row.feeAsset === 'string' ? row.feeAsset : '',
   }
 }
 

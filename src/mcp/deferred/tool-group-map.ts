@@ -960,6 +960,8 @@ export const GROUP_SEARCH_TAGS: Record<string, readonly string[]> = {
 	],
 	'defi:maple-syrup:trading': ['maple', 'syrup', 'deposit', 'redeem', 'withdraw'],
 	'defi:lido:market-data': ['lido', 'steth', 'steth apr', 'eth staking', 'apr', 'apy'],
+	'defi:thorchain:market-data': ['thorchain', 'rune', 'native bitcoin swap', 'btc swap', 'pools', 'quote'],
+	'defi:thorchain:trading': ['thorchain', 'rune', 'native bitcoin swap', 'btc swap', 'swap'],
 	'defi:sky:market-data': ['sky', 'susds', 'usds', 'ssr', 'savings rate', 'apy'],
 	'defi:ethena:market-data': ['ethena', 'susde', 'usde', 'apy', 'cooldown'],
 	'defi:euler-v2:market-data': ['euler', 'euler earn', 'earn vaults', 'apy', 'lending'],
@@ -2584,6 +2586,10 @@ export function classifyDefiToolPack(toolName: string): DefiProtocolPack {
 	const railgun = classifyRailgunPack(n);
 	if (railgun) {
 		return railgun;
+	}
+	if (n.includes('thorchain')) {
+		if (n.includes('build_') && n.includes('multisign')) return 'trading';
+		if (n.includes('fetch_pools') || n.includes('fetch_quote')) return 'market-data';
 	}
 	if (
 		(n.includes('build_') && n.includes('multisign')) ||

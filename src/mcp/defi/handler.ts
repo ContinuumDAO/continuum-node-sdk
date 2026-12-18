@@ -573,6 +573,11 @@ export async function executeDefiMcpTool(
 		};
 	}
 
+	if (tool.name === 'ctm_thorchain_build_bitcoin_swap_multisign') {
+		const {createThorchainBitcoinSwap} = await import('../../core/mpc/create-bitcoin-transfer.js');
+		return sdkResultToCallToolResult(await createThorchainBitcoinSwap(config, parsedInput));
+	}
+
 	try {
 		const handler = await importDefiHandler(
 			tool.handler.importPath,

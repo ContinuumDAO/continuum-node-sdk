@@ -102,6 +102,19 @@ export async function getBitcoinSecurityAvailabilityForKeyGen(
 	return getBitcoinSecurityAvailability(config, {network, keyGenId});
 }
 
+/** True when this node has a local Bitcoin Core or a saved Core address. */
+export function bitcoinCoreConfigured(status: {
+	localInstalled: boolean;
+	localRunning: boolean;
+	activeSource: string;
+	externalUrl?: string;
+}): boolean {
+	const source = status.activeSource.trim().toLowerCase();
+	if (source === 'local' || source === 'external' || source === 'config') return true;
+	if (status.localInstalled || status.localRunning) return true;
+	return Boolean(status.externalUrl?.trim());
+}
+
 export async function getBitcoinSecurityAvailability(
 	config: NodeSdkConfig,
 	input: {network: string; keyGenId: string},

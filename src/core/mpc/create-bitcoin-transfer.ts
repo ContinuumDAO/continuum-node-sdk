@@ -10,6 +10,7 @@ import {bitcoinAmountToSats, satsToBtcString} from './bitcoin-amount.js';
 import {
 	buildP2trKeyPathTransferDraft,
 	buildP2wpkhTransferDraft,
+	buildThorchainBitcoinSwapDraft,
 	destinationChainIdForBitcoinNetwork,
 	fetchAddressUtxos,
 	fetchBitcoinFeeRatesMerged,
@@ -19,7 +20,7 @@ import {
 	type BitcoinTransferFeeSpeedTier,
 	type BitcoinTransferScriptType,
 } from './bitcoin-transfer-draft.js';
-import {getBitcoinSecurityAvailability} from './bitcoin-security-default.js';
+import {bitcoinCoreConfigured, getBitcoinCoreStatus, getBitcoinSecurityAvailability} from './bitcoin-security-default.js';
 
 export const CreateBitcoinTransferInputSchema = z
 	.object({
@@ -488,6 +489,174 @@ export async function createBitcoinTransfer(
 			fromAddress: key.data.fromAddress,
 			keyGenId: key.data.keyGenId,
 			note,
+		},
+	};
+}
+
+export const CreateThorchainBitcoinSwapInputSchema = z
+	.object({
+		amount: z.string().min(1),
+		unit: z.enum(['sats', 'btc']),
+		toAsset: z.string().min(1),
+		destination: z.string().optional(),
+		liquidityToleranceBps: z.number().int().optional(),
+		network: z.enum(['mainnet', 'testnet', 'signet']).optional(),
+		fromAddress: z.string().optional(),
+		keyGenId: z.string().optional(),
+		scriptType: z.enum(['p2wpkh', 'p2tr']).optional(),
+		purposeText: z.string().min(1).max(256),
+		feeSpeedTier: z.enum(['slow', 'normal', 'fast', 'advanced']).optional(),
+		feeRateSatPerVbyteAdvanced: z.string().optional(),
+	})
+	.strict();
+
+export async function createThorchainBitcoinSwap(
+	config: NodeSdkConfig,
+	input: unknown,
+): Promise<SdkResult<Record<string, unknown>>> {
+	const parsed = CreateThorchainBitcoinSwapInputSchema.safeParse(input);
+	if (!parsed.success) return {ok: false, reason: 'Invalid THORChain Bitcoin swap input.'};
+	let amountSats: bigint;
+	try {
+		amountSats = bitcoinAmountToSats(parsed.data.amount, parsed.data.unit);
+	} catch (error) {
+		return {ok: false, reason: error instanceof Error ? error.message : 'Invalid amount.'};
+	}
+	const network = resolveNetwork(parsed.data.network ?? 'mainnet', [parsed.data.fromAddress ?? '']);
+	if (!network.ok) return network;
+	const key = await resolveKey(config, {
+		keyGenId: parsed.data.keyGenId,
+		fromAddress: parsed.data.fromAddress,
+		scriptType: parsed.data.scriptType,
+		network: network.data,
+	});
+	if (!key.ok) return key;
+	const core = await getBitcoinCoreStatus(config);
+	if (!core.ok) return core;
+	const securityCheck = bitcoinCoreConfigured(core.data);
+	if (securityCheck) {
+		const availability = await getBitcoinSecurityAvailability(config, {
+			network: network.data,
+			keyGenId: key.data.keyGenId,
+		});
+		if (!availability.ok) return availability;
+		if (!availability.data.available) {
+			return {
+				ok: false,
+				reason:
+					availability.data.message?.trim() ||
+					'No node in this signing group has a Bitcoin Core that is online and caught up. Add Bitcoin Core on a node in the group and wait until it is up to date.',
+			};
+		}
+	}
+	const loaded = await fetchKeyGenResult(config, key.data.keyGenId);
+	if (!loaded.ok) return loaded;
+	const ethereum = field(recordOf(loaded.data), 'ethereumaddress');
+	const toAsset = parsed.data.toAsset.trim();
+	const destination = (parsed.data.destination ?? (toAsset.toUpperCase() === 'BTC.BTC' ? key.data.fromAddress : ethereum)).trim();
+	if (!destination) {
+		return {ok: false, reason: 'This KeyGen has no address to receive the swap.'};
+	}
+	const {fetchThorchainBitcoinQuote} = await import('./thorchain-vault-gate.js');
+	const quote = await fetchThorchainBitcoinQuote({
+		toAsset,
+		amount: amountSats.toString(),
+		destination,
+		liquidityToleranceBps: parsed.data.liquidityToleranceBps,
+	});
+	if (!quote.ok) return quote;
+	if (BigInt(quote.data.recommendedMinAmountIn || '0') > amountSats) {
+		return {
+			ok: false,
+			reason: `Amount is below the THORChain minimum of ${quote.data.recommendedMinAmountInHuman} BTC.`,
+		};
+	}
+	let utxos;
+	let fees;
+	try {
+		utxos = await fetchAddressUtxos(network.data, key.data.fromAddress);
+		fees = await fetchBitcoinFeeRatesMerged(network.data);
+	} catch (error) {
+		return {ok: false, reason: error instanceof Error ? error.message : 'Could not load Bitcoin UTXOs or fees.'};
+	}
+	const tier: BitcoinTransferFeeSpeedTier = parsed.data.feeSpeedTier ?? 'normal';
+	const walletRate = resolveBitcoinFeeRateSatPerVbyte(fees, tier, parsed.data.feeRateSatPerVbyteAdvanced);
+	const quotedRate = Number(quote.data.recommendedGasRate);
+	const feeRate = Math.max(walletRate, Number.isFinite(quotedRate) ? quotedRate : 1);
+	let draft;
+	try {
+		draft = buildThorchainBitcoinSwapDraft({
+			network: network.data,
+			scriptType: key.data.scriptType,
+			fromAddress: key.data.fromAddress,
+			vaultAddress: quote.data.inboundAddress,
+			amountSats,
+			memo: quote.data.memo,
+			feeRateSatPerVbyte: feeRate,
+			utxoPool: utxos,
+		});
+	} catch (error) {
+		return {ok: false, reason: error instanceof Error ? error.message : 'Could not build the Bitcoin transaction.'};
+	}
+	const extraJSON = mergeBitcoinTransferExtraJSON('', {
+		bitcoinTransfer: true,
+		bitcoinScriptType: key.data.scriptType,
+		bitcoinNetwork: network.data,
+		fromAddress: key.data.fromAddress,
+		amountSats: amountSats.toString(),
+		amountDisplayUnit: parsed.data.unit,
+		selectedUtxos: draft.selectedUtxos,
+		vbytesEstimate: draft.vbytesEstimate,
+		feeRateSatPerVbyteInitial: draft.feeRateSatPerVbyte,
+		feeSpeedTier: tier,
+		...(securityCheck ? {bitcoinSecurityCheck: true} : {}),
+		thorchain: {
+			chain: 'BTC',
+			inboundAddress: quote.data.inboundAddress,
+			memo: quote.data.memo,
+			expiry: quote.data.expiry,
+			slippageBps: quote.data.slippageBps,
+			streamingSlippageBps: quote.data.streamingSlippageBps,
+			expectedAmountOutHuman: quote.data.expectedAmountOutHuman,
+			totalFeeHuman: quote.data.totalFeeHuman,
+			feeAsset: quote.data.feeAsset,
+		},
+	});
+	const posted = await signAndSubmitMultiSignRequest(config, {
+		keyList: key.data.keyList,
+		pubKey: key.data.pubKey,
+		msgHash: draft.msgHashHex,
+		msgRaw: `0x${draft.unsignedTxHex}`,
+		destinationChainID: destinationChainIdForBitcoinNetwork(network.data),
+		destinationAddress: quote.data.inboundAddress,
+		destinationContract: quote.data.inboundAddress,
+		signatureText: JSON.stringify({signature: 'thorchain-swap', names: ['vault', 'memo', 'value']}),
+		bitcoinTransfer: true,
+		value: amountSats.toString(),
+		txParams: {
+			txType: 'bitcoin',
+			gasLimit: String(draft.vbytesEstimate),
+			feeRateSatPerVbyte: String(draft.feeRateSatPerVbyte),
+			vbytesEstimate: String(draft.vbytesEstimate),
+			feeSats: String(draft.feeSats),
+		},
+		extraJSON,
+		purpose: parsed.data.purposeText.trim().slice(0, 256),
+	});
+	if (!posted.ok) return posted;
+	return {
+		ok: true,
+		data: {
+			requestId: posted.data.requestId,
+			quote: quote.data,
+			slippageBps: quote.data.slippageBps,
+			streamingSlippageBps: quote.data.streamingSlippageBps,
+			expectedAmountOutHuman: quote.data.expectedAmountOutHuman,
+			totalFeeHuman: quote.data.totalFeeHuman,
+			feeAsset: quote.data.feeAsset,
+			inboundAddress: quote.data.inboundAddress,
+			memo: quote.data.memo,
+			bitcoinSecurityCheck: securityCheck,
 		},
 	};
 }

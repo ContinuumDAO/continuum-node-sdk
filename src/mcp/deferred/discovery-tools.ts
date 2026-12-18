@@ -57,6 +57,7 @@ const DEFI_BRAND_TO_PROTOCOL: ReadonlyArray<{re: RegExp; protocolId: string}> = 
 	{re: /\btrueo\b|\bprediction market/i, protocolId: 'trueo'},
 	{re: /\bmaple\b|\bsyrup\b/i, protocolId: 'maple-syrup'},
 	{re: /\bpendle\b/i, protocolId: 'pendle'},
+	{re: /\bthorchain\b|\brune\b/i, protocolId: 'thorchain'},
 ];
 
 function protocolIdFromDefiGroup(groupId: string): string | undefined {
