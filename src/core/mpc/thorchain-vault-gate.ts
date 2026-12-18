@@ -1,6 +1,6 @@
 import type {SdkResult} from '../result.js';
 
-const THORNODE_BASE = 'https://thornode.ninerealms.com';
+const THORNODE_BASE = 'https://gateway.liquify.com/chain/thorchain_api';
 
 type InboundRow = {
 	chain?: string;
@@ -16,7 +16,14 @@ type AsgardVault = {
 };
 
 async function thorchainGet<T>(path: string): Promise<T> {
-	const res = await fetch(`${THORNODE_BASE}${path}`, {cache: 'no-store'});
+	let res: Response;
+	try {
+		res = await fetch(`${THORNODE_BASE}${path}`, {cache: 'no-store'});
+	} catch (error) {
+		const message = error instanceof Error ? error.message : 'Could not read THORChain.';
+		const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : '';
+		throw new Error(cause && !message.includes(cause) ? `${message} (${cause})` : message);
+	}
 	if (!res.ok) throw new Error(`THORChain HTTP ${res.status}`);
 	return (await res.json()) as T;
 }
