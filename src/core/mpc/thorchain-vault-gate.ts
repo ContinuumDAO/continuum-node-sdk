@@ -24,8 +24,22 @@ async function thorchainGet<T>(path: string): Promise<T> {
 		const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : '';
 		throw new Error(cause && !message.includes(cause) ? `${message} (${cause})` : message);
 	}
-	if (!res.ok) throw new Error(`THORChain HTTP ${res.status}`);
-	return (await res.json()) as T;
+	const text = await res.text();
+	let body: T & {message?: string};
+	try {
+		body = JSON.parse(text) as T & {message?: string};
+	} catch {
+		if (!res.ok) throw new Error(text.slice(0, 240) || `THORChain HTTP ${res.status}`);
+		throw new Error(text.slice(0, 240) || `THORChain HTTP ${res.status}`);
+	}
+	if (!res.ok) {
+		const message = body.message || text.slice(0, 240) || `THORChain HTTP ${res.status}`;
+		if (/trading is halted/i.test(message)) {
+			throw new Error('THORChain trading is halted for this swap.');
+		}
+		throw new Error(message);
+	}
+	return body;
 }
 
 function sameAddress(a: string, b: string): boolean {
@@ -127,6 +141,21 @@ export async function fetchThorchainBitcoinQuote(args: {
 	const short = new Set(['ETH.ETH', 'BSC.BNB', 'AVAX.AVAX', 'BASE.ETH', 'BTC.BTC']);
 	if (!short.has(toAsset.toUpperCase())) {
 		return {ok: false, reason: 'Bitcoin swaps use ETH.ETH, BSC.BNB, AVAX.AVAX, BASE.ETH, or BTC.BTC.'};
+	}
+	let inbound: InboundRow[] = [];
+	try {
+		inbound = await thorchainGet<InboundRow[]>('/thorchain/inbound_addresses');
+	} catch (error) {
+		return {ok: false, reason: error instanceof Error ? error.message : 'Could not read THORChain.'};
+	}
+	const halted = (Array.isArray(inbound) ? inbound : []).filter(
+		(row) =>
+			(row.chain?.toUpperCase() === 'BTC' || row.chain?.toUpperCase() === toAsset.split('.')[0]?.toUpperCase()) &&
+			(row.halted || row.global_trading_paused || row.chain_trading_paused),
+	);
+	if (halted.length > 0) {
+		const names = [...new Set(halted.map((row) => row.chain?.toUpperCase()).filter(Boolean))];
+		return {ok: false, reason: `THORChain trading is halted on ${names.join(' and ')}.`};
 	}
 	const params = new URLSearchParams({
 		from_asset: 'BTC.BTC',
