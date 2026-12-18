@@ -21,6 +21,7 @@ import {
 	type BitcoinTransferScriptType,
 } from './bitcoin-transfer-draft.js';
 import {bitcoinCoreConfigured, getBitcoinCoreStatus, getBitcoinSecurityAvailability} from './bitcoin-security-default.js';
+import {defaultThorchainDestination} from './thorchain-destination.js';
 
 export const CreateBitcoinTransferInputSchema = z
 	.object({
@@ -553,10 +554,15 @@ export async function createThorchainBitcoinSwap(
 	if (!loaded.ok) return loaded;
 	const ethereum = field(recordOf(loaded.data), 'ethereumaddress');
 	const toAsset = parsed.data.toAsset.trim();
-	const destination = (parsed.data.destination ?? (toAsset.toUpperCase() === 'BTC.BTC' ? key.data.fromAddress : ethereum)).trim();
-	if (!destination) {
-		return {ok: false, reason: 'This KeyGen has no address to receive the swap.'};
-	}
+	const decided = defaultThorchainDestination({
+		fromAsset: 'BTC.BTC',
+		toAsset,
+		explicit: parsed.data.destination,
+		ethereum,
+		bitcoin: key.data.fromAddress,
+	});
+	if (!decided.ok) return decided;
+	const destination = decided.destination;
 	const {fetchThorchainBitcoinQuote} = await import('./thorchain-vault-gate.js');
 	const quote = await fetchThorchainBitcoinQuote({
 		toAsset,

@@ -100,6 +100,7 @@ import {
 	withForumSignInNodeKey,
 } from './forum-session-gate.js';
 import {nodeId} from '../../core/general.js';
+import {resolveThorchainDestination} from './thorchain-destination.js';
 const MULTISIGN_KEYGEN_ID_HINT =
 	'keyGenId is required (from get_preferred_key_gen or the agent conversation KeyGen). Pass keyGenId + chainId + purposeText + useCustomGas. Do not pass rpcUrl, executorAddress, or keyGen — the server resolves them from the chain registry.';
 
@@ -585,12 +586,23 @@ export async function executeDefiMcpTool(
 		);
 
 		if (MCP_NON_SUBMIT_TOOL_NAMES.has(tool.name)) {
+			let callInput = parsedInput;
+			if (tool.name === 'ctm_thorchain_fetch_quote') {
+				const resolved = await resolveThorchainDestination(config, {
+					keyGenId: typeof parsedInput.keyGenId === 'string' ? parsedInput.keyGenId : undefined,
+					fromAsset: String(parsedInput.fromAsset ?? ''),
+					toAsset: String(parsedInput.toAsset ?? ''),
+					destination: typeof parsedInput.destination === 'string' ? parsedInput.destination : undefined,
+				});
+				if (!resolved.ok) return sdkResultToCallToolResult(resolved);
+				callInput = {...parsedInput, destination: resolved.data};
+			}
 			const handlerInput = await applyTrustedExportSecrets(
 				config,
 				tool.handler.exportName,
 				tool.name === 'ctm_continuum_dao_register_proposal'
-					? await withRegisterProposalAuth(config, parsedInput)
-					: parsedInput,
+					? await withRegisterProposalAuth(config, callInput)
+					: callInput,
 			);
 			const result = await handler(handlerInput);
 			if (
@@ -644,6 +656,17 @@ export async function executeDefiMcpTool(
 							stripEnrichmentKeys(parsedInput),
 						);
 
+		if (tool.name === 'ctm_thorchain_build_evm_swap_multisign') {
+			const resolved = await resolveThorchainDestination(config, {
+				keyGenId: typeof parsedInput.keyGenId === 'string' ? parsedInput.keyGenId : undefined,
+				fromAsset: 'EVM',
+				toAsset: String(protocolFields.toAsset ?? parsedInput.toAsset ?? ''),
+				destination:
+					typeof protocolFields.destination === 'string' ? protocolFields.destination : undefined,
+			});
+			if (!resolved.ok) return sdkResultToCallToolResult(resolved);
+			protocolFields.destination = resolved.data;
+		}
 		const purposeText = String(parsedInput.purposeText ?? '').trim();
 		if (
 			tool.name === 'ctm_railgun_build_shield_multisign' &&
