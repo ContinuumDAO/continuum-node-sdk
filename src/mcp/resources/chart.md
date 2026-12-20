@@ -85,7 +85,7 @@ Operator-specific overrides (different EMA period, add MACD, disable RSI): edit 
 
 ### `prepare_chart_from_rows` + fetch `toolResult` (Hyperliquid, GMX, CoinGecko, CMC, Binance, FMP, Alpaca)
 
-**Do not trim or slice candles before this call.** Pass the **full, unmodified** fetch JSON as `toolResult`. The chart layer downsamples for **display** via `options.maxPoints` (default 400) — that is not the same as deleting history from the fetch.
+**Do not trim or slice candles before this call.** Pass the **full, unmodified** fetch JSON as `toolResult`. The chart layer plots up to **3000** points. A longer series is downsampled for **display** via `options.maxPoints` — that is not the same as deleting history from the fetch.
 
 | Operator request | Typical bars | Action |
 |------------------|--------------|--------|
@@ -121,8 +121,8 @@ Honor their range exactly (e.g. “7 days on 1h” ≈ 168 bars). Fetch that win
 
 These limits apply when you build **`series[].data`** yourself for **`prepare_chart`**, not when using **`prepare_chart_from_rows`** with a vendor fetch `toolResult`:
 
-- Aim for **≤ ~400 bars** per series when hand-assembling data.
-- Set **`options.maxPoints`: 400** as a display cap; the tool keeps the **newest** points when trimming (never the oldest).
+- Aim for **≤ 3000 bars** per series when hand-assembling data.
+- Set **`options.maxPoints`: 3000** as a display cap. A longer series is downsampled across the full window.
 
 ```javascript
 bars.sort((a, b) => a.time - b.time);
@@ -302,7 +302,7 @@ First bar: close ≥ open → green volume. Second: close < open → red volume.
 
 ## Options
 
-- **`options.maxPoints`** — cap per series (default **5000**); keeps **newest** points when trimming. Use **400** (or similar) for agent chat unless the operator needs a longer on-screen history.
+- **`options.maxPoints`** — cap per series. Agent charts from **`prepare_chart_from_rows`** plot up to **3000** points. **`prepare_chart`** defaults to **5000**. A longer series is downsampled across the full window.
 - **`options.colorVolumeFromCandles`** — color histogram bars from candlestick open/close at the same timestamp (default **true**).
 - **`priceScaleId`**: `"left"` | `"right"` — use different scales for unlike units.
 - **`overlay`**: `true` — draw line/area on the main price pane.
@@ -333,7 +333,7 @@ When `prepare_chart_from_rows` receives a fetch payload the SDK recognizes (Hype
     "providerId": "hyperliquid.allMids",
     "bucketSec": 3600,
     "pollMs": 4000,
-    "maxPoints": 400,
+    "maxPoints": 3000,
     "params": { "coin": "ETH", "interval": "1h" }
   }
 }

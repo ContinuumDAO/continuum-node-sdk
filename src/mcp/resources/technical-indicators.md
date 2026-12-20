@@ -21,7 +21,7 @@ Tools wrapping [fast-technical-indicators](https://www.npmjs.com/package/fast-te
 | `dual_series` | `valuesA`, `valuesB` |
 | `special` | `renko`: `candles[]` + `params.brickSize`; `fibonacciProjection`: `values`/`close` + `swingPoints` |
 
-All array fields must have equal length where applicable. Max series length defaults to **50_000** (`TA_MCP_MAX_SERIES_LENGTH`).
+All array fields must have equal length where applicable. Max series length defaults to **50_000** (`TA_MCP_MAX_SERIES_LENGTH`). The full result is returned unless **`options.maxPoints`** caps it.
 
 ## Warmup
 

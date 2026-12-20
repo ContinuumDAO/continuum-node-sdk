@@ -79,7 +79,8 @@ export async function startHttpTransportServer(
 	}
 
 	const {host, port, mountExtraRoutes} = resolveHttpOptions(options);
-	const app = createMcpExpressApp({host});
+	// A 3000-bar chart apply is about 0.30 MB. The Express default is 100 KB.
+	const app = createMcpExpressApp({host, jsonLimit: '1mb'});
 	mountExtraRoutes?.(app);
 	const urls: URL[] = [];
 

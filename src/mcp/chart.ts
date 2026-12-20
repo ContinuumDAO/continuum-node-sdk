@@ -302,7 +302,7 @@ const CalculateChartPatternDrawingsMcpInputSchema = z
 		breakStopPct: z.number().min(0).max(300).optional(),
 		limitProximityMode: z.enum(['price', 'atr']).optional(),
 		limitProximityPct: z.number().min(0).max(300).optional(),
-		triangleWindowBars: z.number().int().min(12).max(2000).optional(),
+		triangleWindowBars: z.number().int().min(12).max(3000).optional(),
 		flatRangeFraction: z.number().gt(0).lte(0.5).optional(),
 		handleMaxBars: z.number().int().min(4).max(500).optional(),
 		approachFractionNear: z.number().gt(0).lt(1).optional(),
