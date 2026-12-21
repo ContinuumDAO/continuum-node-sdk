@@ -48,9 +48,10 @@ export const TRADE_BUILD_PROTOCOL_TO_DEFI_PROTOCOL_ID: Record<string, string> = 
 	gmx: 'gmx',
 	uniswap: 'uniswap-v4',
 	derive: 'derive',
+	paradex: 'paradex',
 };
 
-export const TRADE_BUILD_PROTOCOL_IDS = ['hyperliquid', 'arcus', 'gmx', 'uniswap', 'derive'] as const;
+export const TRADE_BUILD_PROTOCOL_IDS = ['hyperliquid', 'arcus', 'gmx', 'uniswap', 'derive', 'paradex'] as const;
 
 /** UI trade-build protocolId → defi pack to auto-activate (default trading; Uniswap v4 uses swaps). */
 export const TRADE_BUILD_PROTOCOL_TO_DEFI_PACK: Record<string, DefiProtocolPack> = {
@@ -59,6 +60,7 @@ export const TRADE_BUILD_PROTOCOL_TO_DEFI_PACK: Record<string, DefiProtocolPack>
 	gmx: 'perps',
 	uniswap: 'swaps',
 	derive: 'orders',
+	paradex: 'orders',
 };
 
 /**

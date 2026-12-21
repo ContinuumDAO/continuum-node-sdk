@@ -28,7 +28,7 @@ import {
 
 export {applyEntryOffset, applyInvalidationOffset, applyTargetOffset} from './trade-price-offsets.js';
 
-export type BuildTradeProtocolId = 'hyperliquid' | 'arcus' | 'gmx' | 'uniswap' | 'derive';
+export type BuildTradeProtocolId = 'hyperliquid' | 'arcus' | 'gmx' | 'uniswap' | 'derive' | 'paradex';
 
 /** Trend structure take-profit base before desk targetOffsetPct (default: impulse-leg measured move). */
 export type TakeProfitSource = 'swing' | 'impulse_leg';
@@ -100,6 +100,7 @@ const DEFAULT_CHAIN_BY_PROTOCOL: Record<BuildTradeProtocolId, number> = {
 	gmx: 42161,
 	uniswap: 42161,
 	derive: 1,
+	paradex: 1,
 };
 
 const HYPERLIQUID_LIMIT_TOOL = 'ctm_hyperliquid_build_limit_order_multisign';
@@ -108,6 +109,8 @@ const ARCUS_SPOT_RFQ_TOOL = 'ctm_arcus_spot_build_rfq_multisign';
 const GMX_INCREASE_TOOL = 'ctm_gmx_build_increase_multisign';
 const DERIVE_PLACE_TOOL = 'ctm_derive_build_place_order_multisign';
 const DERIVE_BRACKET_TOOL = 'ctm_derive_build_perp_bracket_multisign';
+const PARADEX_PLACE_TOOL = 'ctm_paradex_build_place_order_multisign';
+const PARADEX_BRACKET_TOOL = 'ctm_paradex_build_perp_bracket_multisign';
 
 function proximityFromSetup(idea: TradeIdea): {
 	entryProximityPct?: number;
@@ -587,6 +590,51 @@ export function mapTradeIdeaToDerivePerpInput(
 	};
 }
 
+function paradexPerpMarket(symbol: string | undefined): string | null {
+	const raw = (symbol ?? '').trim().toUpperCase();
+	if (!raw) return null;
+	if (raw.endsWith('-USD-PERP')) return raw;
+	if (raw.endsWith('-PERP')) return raw.replace(/-PERP$/, '-USD-PERP');
+	const coin = raw.split(/[/\s]/)[0] ?? '';
+	if (!/^[A-Z0-9]+$/.test(coin)) return null;
+	return `${coin}-USD-PERP`;
+}
+
+export function mapTradeIdeaToParadexPerpInput(
+	idea: TradeIdea,
+	input: BuildTradeFromTradeIdeaInput,
+): SdkResult<Record<string, unknown>> {
+	if (idea.side !== 'long' && idea.side !== 'short') {
+		return {ok: false, reason: 'Trade idea side must be long or short for a Paradex perp.'};
+	}
+	const market = paradexPerpMarket(resolveCoinSymbol(idea) ?? idea.symbol);
+	if (!market) {
+		return {ok: false, reason: 'Paradex trade ideas are perps. Options are not a build_trade venue.'};
+	}
+	if (!input.szHuman?.trim()) {
+		return {ok: false, reason: 'szHuman is required for a Paradex perp.'};
+	}
+	const validated = validateBuildTradePrices(idea, input);
+	if (!validated.ok) return validated;
+	return {
+		ok: true,
+		data: {
+			keyGenId: input.keyGenId,
+			chainId: input.chainId || DEFAULT_CHAIN_BY_PROTOCOL.paradex,
+			purposeText: input.purposeText,
+			market,
+			side: idea.side === 'long' ? 'BUY' : 'SELL',
+			size: input.szHuman.trim(),
+			price: formatHumanPrice(validated.data!.entry),
+			type: 'LIMIT',
+			instruction: (input.tif ?? 'gtc').toUpperCase() === 'IOC' ? 'IOC' : 'GTC',
+			...(validated.data!.target != null ? {takeProfit: formatHumanPrice(validated.data!.target)} : {}),
+			...(validated.data!.invalidation != null ? {stopLoss: formatHumanPrice(validated.data!.invalidation)} : {}),
+			...(input.expiryDate != null && input.expiryDate > 0 ? {expiryDate: Math.floor(input.expiryDate)} : {}),
+		},
+	};
+}
+
 export function mapTradeIdeaToGmxIncreaseInput(
 	idea: TradeIdea,
 	input: BuildTradeFromTradeIdeaInput,
@@ -737,6 +785,44 @@ export async function buildTradeFromTradeIdea(
 	}
 	input = purposeResolved.data;
 	const protocolId = input.protocolId;
+	if (protocolId === 'paradex') {
+		const mappedTool =
+			idea.target?.price != null || idea.invalidation?.price != null ? PARADEX_BRACKET_TOOL : PARADEX_PLACE_TOOL;
+		const tool = findDefiTool(mappedTool);
+		if (!tool) return {ok: false, reason: `DeFi tool ${mappedTool} is not registered.`};
+		const mapped = mapTradeIdeaToParadexPerpInput(idea, input);
+		if (!mapped.ok) return mapped;
+		const result = await executeDefiMcpTool(config, defiContext, tool, mapped.data);
+		if (result.isError) {
+			const text = result.content?.[0]?.type === 'text' ? result.content[0].text : 'DeFi bridge failed.';
+			return {ok: false, reason: text};
+		}
+		const structured =
+			result.structuredContent && typeof result.structuredContent === 'object'
+				? (result.structuredContent as Record<string, unknown>)
+				: {};
+		const requestId = String(structured.requestId ?? '').trim();
+		if (!requestId) return {ok: false, reason: 'DeFi bridge did not return requestId.'};
+		const validated = validateBuildTradePrices(idea, input);
+		if (!validated.ok) return validated;
+		return {
+			ok: true,
+			data: {
+				requestId,
+				tradeIdeaId: idea.id,
+				mappedTool,
+				protocolId,
+				entryPriceHuman: formatHumanPrice(validated.data!.entry),
+				...(validated.data!.invalidation != null
+					? {invalidationPriceHuman: formatHumanPrice(validated.data!.invalidation)}
+					: {}),
+				...(validated.data!.target != null
+					? {takeProfitPriceHuman: formatHumanPrice(validated.data!.target)}
+					: {}),
+				side: idea.side,
+			},
+		};
+	}
 	if (protocolId === 'derive') {
 		const mappedTool =
 			idea.target?.price != null || idea.invalidation?.price != null ? DERIVE_BRACKET_TOOL : DERIVE_PLACE_TOOL;

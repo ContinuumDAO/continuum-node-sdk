@@ -58,6 +58,9 @@ export const GROUP_ACTIVATE_ALIASES: Record<string, readonly string[]> = {
 	'derive:transfer': ['defi:derive:transfer'],
 	'derive:options': ['defi:derive:options'],
 	'derive:competition': ['defi:derive:competition'],
+	'paradex:orders': ['defi:paradex:orders'],
+	'paradex:transfer': ['defi:paradex:transfer'],
+	'paradex:options': ['defi:paradex:options'],
 	'hyperliquid:trading': [
 		'defi:hyperliquid:orders',
 		'defi:hyperliquid:transfer',
@@ -747,6 +750,10 @@ export const GROUP_SEARCH_TAGS: Record<string, readonly string[]> = {
 	'defi:derive:transfer': ['derive transfer', 'transfer_spot', 'withdraw', 'subaccount'],
 	'defi:derive:options': ['derive options', 'option chain', 'rwa options', 'greeks', 'option settlement'],
 	'defi:derive:competition': ['derive competition', 'prize proof'],
+	'defi:paradex:market-data': ['paradex markets', 'paradex perps', 'paradex ohlcv', 'funding'],
+	'defi:paradex:orders': ['paradex orders', 'close perp', 'cancel order'],
+	'defi:paradex:transfer': ['paradex deposit', 'paradex auth', 'onboarding', 'starkgate'],
+	'defi:paradex:options': ['paradex options', 'option chain'],
 	'defi:hyperliquid:orders': [
 		'perp orders',
 		'hyperliquid',
@@ -1116,6 +1123,11 @@ export const GROUP_DESCRIPTIONS: Record<string, string> = {
 	'defi:derive:options': 'Derive crypto and RWA option chains, tickers, greeks, positions, and settlement quotes',
 	'defi:derive:competition':
 		'Caller-supplied Derive competition check and KeyGen proof signature. Not loaded with the protocol.',
+	'defi:paradex:market-data':
+		'Paradex perp and option market catalog, search, snapshot, funding, OHLCV, and open context',
+	'defi:paradex:orders': 'Paradex place, modify, close, and cancel',
+	'defi:paradex:transfer': 'Paradex onboarding, JWT auth, Ethereum StarkGate deposit, and account reads',
+	'defi:paradex:options': 'Paradex option chain',
 	'defi:hyperliquid:orders': 'Hyperliquid perp order multisign (limit, trailing stop, cancel, close, leverage)',
 	'defi:hyperliquid:transfer': 'Hyperliquid USD transfer, Arbitrum bridge, and Core spot ↔ HyperEVM USDC and HYPE multisign',
 	'defi:hyperliquid:staking': 'Hyperliquid stake/delegate/vault multisign + staking reads',
@@ -2533,6 +2545,41 @@ function classifyDerivePack(toolNameLower: string): DefiProtocolPack | null {
 	return 'market-data';
 }
 
+function classifyParadexPack(toolNameLower: string): DefiProtocolPack | null {
+	if (!toolNameLower.includes('paradex')) return null;
+	if (toolNameLower.includes('option_chain')) return 'options';
+	if (
+		toolNameLower.includes('place_order') ||
+		toolNameLower.includes('modify_order') ||
+		toolNameLower.includes('close_perp') ||
+		toolNameLower.includes('perp_bracket') ||
+		toolNameLower.includes('cancel')
+	) {
+		return 'orders';
+	}
+	if (
+		toolNameLower.includes('deposit') ||
+		toolNameLower.includes('onboarding') ||
+		toolNameLower.includes('auth') ||
+		toolNameLower.includes('account') ||
+		toolNameLower.includes('balance') ||
+		toolNameLower.includes('position') ||
+		toolNameLower.includes('open_orders') ||
+		toolNameLower.includes('orders_history') ||
+		toolNameLower.includes('fetch_order') ||
+		toolNameLower.includes('fills') ||
+		toolNameLower.includes('transfers') ||
+		toolNameLower.includes('transactions') ||
+		toolNameLower.includes('funding_payments') ||
+		toolNameLower.includes('liquidations') ||
+		toolNameLower.includes('tradebusts') ||
+		toolNameLower.includes('resolve_account')
+	) {
+		return 'transfer';
+	}
+	return 'market-data';
+}
+
 export function classifyDefiToolPack(toolName: string): DefiProtocolPack {
 	const n = stripMcpToolServerPrefix(toolName).toLowerCase();
 	const dao = classifyContinuumDaoPack(n);
@@ -2546,6 +2593,10 @@ export function classifyDefiToolPack(toolName: string): DefiProtocolPack {
 	const derive = classifyDerivePack(n);
 	if (derive) {
 		return derive;
+	}
+	const paradex = classifyParadexPack(n);
+	if (paradex) {
+		return paradex;
 	}
 	const rysk = classifyRyskPack(n);
 	if (rysk) {

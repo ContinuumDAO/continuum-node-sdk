@@ -30,7 +30,7 @@ const buildTradeBaseSchema = z
 	.object({
 		tradeIdea: tradeIdeaSchema.optional(),
 		tradeIdeaId: z.string().trim().min(1).optional(),
-		protocolId: z.enum(['hyperliquid', 'arcus', 'gmx', 'uniswap', 'derive']),
+		protocolId: z.enum(['hyperliquid', 'arcus', 'gmx', 'uniswap', 'derive', 'paradex']),
 		keyGenId: z.string().trim().min(1),
 		ed25519KeyGenId: z.string().trim().min(1).optional(),
 		chainId: z.number().int().positive(),

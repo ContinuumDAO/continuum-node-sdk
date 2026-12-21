@@ -68,6 +68,7 @@ import {
 import {getMpaWalletStatus} from './mpa-top-up.js';
 import { isPersonalSignSignRequest } from './deliver-personal-sign.js';
 import {isPayloadSignEd25519SignRequest} from './deliver-arcus-exchange.js';
+import {isParadexSignRequest} from './deliver-paradex-exchange.js';
 import {
 	getEip712MessageHashesFromDetail,
 	isEip712SignRequest,
@@ -108,7 +109,8 @@ export async function buildTriggerSignResult(
 	if (
 		isEip712SignRequest(reqData) ||
 		isPersonalSignSignRequest(reqData) ||
-		isPayloadSignEd25519SignRequest(reqData)
+		isPayloadSignEd25519SignRequest(reqData) ||
+		isParadexSignRequest(reqData)
 	) {
 		const messageHashes = getEip712MessageHashesFromDetail(reqData);
 		if (messageHashes.length === 0) {

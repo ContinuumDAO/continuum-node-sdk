@@ -32,6 +32,7 @@ import {assertExecutorNativeSufficientForSignedHexes} from './gas-preflight.js';
 import {deliverArcusSignature, deliverArcusWithdrawSignature, isArcusSignRequest} from './deliver-arcus-exchange.js';
 import {deliverHyperliquidExchangeSignature} from './deliver-hyperliquid-exchange.js';
 import {deliverDeriveExchangeSignature, deliverDerivePairedExchange, deliverDerivePersonalSign} from './deliver-derive-exchange.js';
+import {deliverParadexSignature, isParadexSignRequest} from './deliver-paradex-exchange.js';
 import {deliverRyskV12Signature} from './deliver-rysk-exchange.js';
 import {getPersonalSignDelivery, isPersonalSignSignRequest} from './deliver-personal-sign.js';
 import {deliverUniswapXLimitOrderSignature} from './deliver-uniswapx-limit-order.js';
@@ -369,6 +370,25 @@ async function resolveBroadcastSignedHexes(
 			data: {
 				signedTxHexes: [],
 				chainId: Number.isFinite(chainIdNum) ? chainIdNum : 4663,
+				eip712ReceiptId: delivered.data,
+			},
+		};
+	}
+
+	if (isParadexSignRequest(reqData)) {
+		const delivered = await deliverParadexSignature({
+			signRequestDetail: reqData,
+			signResult: result as Record<string, unknown>,
+		});
+		if (!delivered.ok) return delivered;
+		const chainIdRaw = reqData.DestinationChainID ?? reqData.destinationChainID;
+		const chainIdNum =
+			typeof chainIdRaw === 'number' ? chainIdRaw : parseInt(String(chainIdRaw), 10);
+		return {
+			ok: true,
+			data: {
+				signedTxHexes: [],
+				chainId: Number.isFinite(chainIdNum) ? chainIdNum : 1,
 				eip712ReceiptId: delivered.data,
 			},
 		};

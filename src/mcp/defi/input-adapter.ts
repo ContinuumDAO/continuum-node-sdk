@@ -141,7 +141,9 @@ export async function enrichMultisignContext(
 
 		const pubkeyhex = String(kg.data.pubkeyhex ?? '').trim();
 		const eth = String(kg.data.ethereumaddress ?? '').trim();
-		if (!pubkeyhex || !eth) {
+		const keyType = String(kg.data.keyType ?? kg.data.KeyType ?? kg.data.keytype ?? '').trim().toLowerCase();
+		const stark = keyType === 'stark' || (!eth && pubkeyhex.replace(/^0x/i, '').length >= 128);
+		if (!pubkeyhex || (!eth && !stark)) {
 			return {ok: false, reason: 'KeyGen result missing pubkeyhex or ethereumaddress.'};
 		}
 
@@ -160,7 +162,9 @@ export async function enrichMultisignContext(
 						: undefined,
 					...(groupId ? {groupId} : {}),
 				},
-				executorAddress: getAddress(eth.startsWith('0x') ? eth : `0x${eth}`),
+				executorAddress: stark
+					? '0x0000000000000000000000000000000000000001'
+					: getAddress(eth.startsWith('0x') ? eth : `0x${eth}`),
 				chainId,
 				rpcUrl,
 				chainDetail,

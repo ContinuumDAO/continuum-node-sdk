@@ -65,6 +65,7 @@ import {adaptCcipFeeReadMcpInput, isCcipFeeReadTool} from './chainlink-ccip-inpu
 import {adaptRailgunRpcMcpInput, isRailgunRpcTool} from './railgun-input.js';
 import {quoteRailgunKeyGenFee, runRailgunKeyGenTool, storedRailgunShieldSignature, railgunShieldMultisignFollowUp, withPreferredRailgunKeyGen} from './railgun-keygen.js';
 import {adaptTrueoReadMcpInput, isTrueoReadTool} from './trueo-input.js';
+import {adaptParadexAccountMcpInput, isParadexAccountTool} from './paradex-read-input.js';
 import {adaptMerklRewardsReadMcpInput, isMerklRewardsReadTool} from './merkl-input.js';
 import {
 	adaptContinuumDaoSimulateProposalMcpInput,
@@ -356,6 +357,12 @@ export async function executeDefiMcpTool(
 		validationInput = adapted.data;
 	} else if (isTrueoReadTool(tool.name)) {
 		const adapted = await adaptTrueoReadMcpInput(config, tool.name, enrichedInput);
+		if (!adapted.ok) {
+			return sdkResultToCallToolResult(adapted);
+		}
+		validationInput = adapted.data;
+	} else if (isParadexAccountTool(tool.name)) {
+		const adapted = await adaptParadexAccountMcpInput(config, tool.name, enrichedInput);
 		if (!adapted.ok) {
 			return sdkResultToCallToolResult(adapted);
 		}

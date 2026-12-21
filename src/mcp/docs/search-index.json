@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-03T15:54:26.111Z",
+  "generatedAt": "2026-12-20T16:22:52.882Z",
   "pages": [
     {
       "path": "ContinuumDAO/C3Caller/C3CallerDemo",
@@ -2391,7 +2391,7 @@
           "id": "related",
           "title": "Related",
           "level": 3,
-          "excerpt": "Contact management — named recipients for Compose transfers Chain management — configure networks before assets DeFi protocol support — protocol capabilities and API keys Compose transaction flow — Transfer from an asset row MPC Accept/Reject loop Configure the AI harness Overview Operator detail: A"
+          "excerpt": "Contact management — named recipients for Compose transfers Chain management — configure networks before assets DeFi protocol support — protocol capabilities and API keys Bitcoin — THORChain swap from a mainnet Compose Bitcoin row Compose transaction flow — Transfer from an asset row MPC Accept/Reje"
         }
       ],
       "excerpt": "After you configure chains on your node, register the tokens and NFTs you want to see and use on the Assets tab. Token config is stored on each node locally (not propagated to other Group members) — the same model as chain registry. The node app and the AI agent use the management API ( POST /addTok",
@@ -2555,6 +2555,7 @@
         "Why MPC for BTC",
         "Storing and receiving BTC",
         "Sending BTC (Compose)",
+        "THORChain swap",
         "Optional Bitcoin security check",
         "What the check verifies",
         "Bitcoin Core on the Node page",
@@ -2593,6 +2594,12 @@
           "excerpt": "1. Open Compose , select the Bitcoin KeyGen (secp256k1 for SegWit or bitcoin taproot for Taproot) and the Bitcoin network (mainnet / testnet / signet as exposed in the app). 2. Build a Bitcoin transfer step: recipient address (or pick a saved contact), amount in BTC. 3. Set Purpose text so peers on "
         },
         {
+          "id": "thorchain-swap",
+          "title": "THORChain swap",
+          "level": 3,
+          "excerpt": "On a mainnet Compose Bitcoin row, the THORChain icon beside Transfer opens a swap from that address. Destinations are ETH.ETH , BSC.BNB , AVAX.AVAX , BASE.ETH , and BTC.BTC . An EVM destination fills this KeyGen’s Ethereum address. Choosing BTC.BTC leaves the recipient blank so you can enter the oth"
+        },
+        {
           "id": "optional-bitcoin-security-check",
           "title": "Optional Bitcoin security check",
           "level": 3,
@@ -2620,7 +2627,7 @@
           "id": "related",
           "title": "Related",
           "level": 3,
-          "excerpt": "KeyGens — create secp256k1 or bitcoin taproot keys Chain management — Bitcoin network selection Optional Bitcoin security check — pruned Bitcoin Core, or another RPC, and what the check verifies Contact management — named recipients for sends Compose transaction flow MPC Accept/Reject loop Eject to "
+          "excerpt": "KeyGens — create secp256k1 or bitcoin taproot keys Chain management — Bitcoin network selection THORChain swap — swap mainnet BTC to a supported EVM asset or another Bitcoin address Optional Bitcoin security check — pruned Bitcoin Core, or another RPC, and what the check verifies DeFi protocol suppo"
         }
       ],
       "excerpt": "The MPA wallet supports fully decentralized self custody of BTC without a single recoverable private key on any device — the same MPC model as EVM assets in Overview. You run your own nodes ; ContinuumDAO does not hold shares in a vendor database and there is no hardware wallet registration (no name",
@@ -2989,7 +2996,7 @@
           "id": "supported-protocols",
           "title": "Supported protocols",
           "level": 3,
-          "excerpt": "Current packs: Uniswap v4 , Curve , Aerodrome (Base), Aave v4 , Compound III , Euler v2 , Morpho , Pendle , Lido , Ethena , Maple Syrup , Sky , GMX , Hyperliquid , Hyperliquid Outcomes , Arcus , Derive , Rysk , Trueo , Circle CCTP , Chainlink CCIP , Stargate , deBridge , Venice , Railgun . Permissio"
+          "excerpt": "Current packs: Uniswap v4 , Curve , Aerodrome (Base), Aave v4 , Compound III , Euler v2 , Morpho , Pendle , Lido , Ethena , Maple Syrup , Sky , GMX , Hyperliquid , Hyperliquid Outcomes , Arcus , Derive , Rysk , Trueo , Circle CCTP , Chainlink CCIP , Stargate , deBridge , THORChain , Venice , Railgun"
         },
         {
           "id": "for-ai-agents-defi-protocols",
@@ -3007,7 +3014,7 @@
           "id": "related",
           "title": "Related",
           "level": 3,
-          "excerpt": "Asset management — protocol shortcuts from the Assets tab MPC Accept/Reject loop Compose transaction flow Overview Install a node AI harness overview Configure the AI harness Trade ideas KeyGens"
+          "excerpt": "Asset management — protocol shortcuts from the Assets tab Bitcoin — THORChain swap from a mainnet Compose Bitcoin row MPC Accept/Reject loop Compose transaction flow Overview Install a node AI harness overview Configure the AI harness Trade ideas KeyGens"
         }
       ],
       "excerpt": "MPA wallet can interact with selected web3 / DeFi protocols directly — through the node app multi sign UI and through the built in AI agent (continuum MCP: load a protocol pack, then use that protocol’s tools). On chain actions still go through your Group’s MPC KeyGen and multi agree threshold — the",
