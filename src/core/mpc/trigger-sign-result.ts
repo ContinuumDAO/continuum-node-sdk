@@ -68,7 +68,7 @@ import {
 import {getMpaWalletStatus} from './mpa-top-up.js';
 import { isPersonalSignSignRequest } from './deliver-personal-sign.js';
 import {isPayloadSignEd25519SignRequest} from './deliver-arcus-exchange.js';
-import {isParadexSignRequest} from './deliver-paradex-exchange.js';
+import {getParadexMessageHashesFromDetail, isParadexSignRequest} from './deliver-paradex-exchange.js';
 import {
 	getEip712MessageHashesFromDetail,
 	isEip712SignRequest,
@@ -112,7 +112,9 @@ export async function buildTriggerSignResult(
 		isPayloadSignEd25519SignRequest(reqData) ||
 		isParadexSignRequest(reqData)
 	) {
-		const messageHashes = getEip712MessageHashesFromDetail(reqData);
+		const messageHashes = isParadexSignRequest(reqData)
+			? getParadexMessageHashesFromDetail(reqData)
+			: getEip712MessageHashesFromDetail(reqData);
 		if (messageHashes.length === 0) {
 			return {
 				ok: false,
@@ -120,7 +122,9 @@ export async function buildTriggerSignResult(
 					? 'Personal sign request is missing MessageHash.'
 					: isPayloadSignEd25519SignRequest(reqData)
 						? 'Payload sign request is missing MessageHash.'
-						: 'EIP-712 sign request is missing MessageHash.',
+						: isParadexSignRequest(reqData)
+							? 'Paradex sign request is missing MessageHash.'
+							: 'EIP-712 sign request is missing MessageHash.',
 			};
 		}
 		return buildManagementPostRequest(

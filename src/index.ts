@@ -338,6 +338,10 @@ export {
 	type BuiltBroadcastSignResult,
 } from './core/mpc/broadcast-sign-result.js';
 export {
+	deliverParadexSignature,
+	isParadexSignRequest,
+} from './core/mpc/deliver-paradex-exchange.js';
+export {
 	buildBumpOrCancelSignResult,
 	bumpOrCancelSignResult,
 	precheckBumpMempool,

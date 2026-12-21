@@ -751,7 +751,7 @@ export const GROUP_SEARCH_TAGS: Record<string, readonly string[]> = {
 	'defi:derive:options': ['derive options', 'option chain', 'rwa options', 'greeks', 'option settlement'],
 	'defi:derive:competition': ['derive competition', 'prize proof'],
 	'defi:paradex:market-data': ['paradex markets', 'paradex perps', 'paradex ohlcv', 'funding'],
-	'defi:paradex:orders': ['paradex orders', 'close perp', 'cancel order'],
+	'defi:paradex:orders': ['paradex orders', 'close perp', 'protect perp', 'cancel order'],
 	'defi:paradex:transfer': ['paradex deposit', 'paradex auth', 'onboarding', 'starkgate'],
 	'defi:paradex:options': ['paradex options', 'option chain'],
 	'defi:hyperliquid:orders': [
@@ -1125,7 +1125,7 @@ export const GROUP_DESCRIPTIONS: Record<string, string> = {
 		'Caller-supplied Derive competition check and KeyGen proof signature. Not loaded with the protocol.',
 	'defi:paradex:market-data':
 		'Paradex perp and option market catalog, search, snapshot, funding, OHLCV, and open context',
-	'defi:paradex:orders': 'Paradex place, modify, close, and cancel',
+	'defi:paradex:orders': 'Paradex place, modify, close, protect, and cancel',
 	'defi:paradex:transfer': 'Paradex onboarding, JWT auth, Ethereum StarkGate deposit, and account reads',
 	'defi:paradex:options': 'Paradex option chain',
 	'defi:hyperliquid:orders': 'Hyperliquid perp order multisign (limit, trailing stop, cancel, close, leverage)',
@@ -2553,6 +2553,7 @@ function classifyParadexPack(toolNameLower: string): DefiProtocolPack | null {
 		toolNameLower.includes('modify_order') ||
 		toolNameLower.includes('close_perp') ||
 		toolNameLower.includes('perp_bracket') ||
+		toolNameLower.includes('perp_protection') ||
 		toolNameLower.includes('cancel')
 	) {
 		return 'orders';

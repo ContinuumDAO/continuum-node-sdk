@@ -46,6 +46,16 @@ const DERIVE_EIP712_MULTISIGN_TOOLS = new Set([
 	'ctm_derive_build_block_trade_multisign',
 ]);
 
+const PARADEX_STARK_MULTISIGN_TOOLS_PREFIX = 'ctm_paradex_build_';
+const PARADEX_DEPOSIT_MULTISIGN_TOOL = 'ctm_paradex_build_deposit_multisign';
+
+function isParadexStarkMultisignTool(toolName: string): boolean {
+	return toolName.startsWith(PARADEX_STARK_MULTISIGN_TOOLS_PREFIX) && toolName !== PARADEX_DEPOSIT_MULTISIGN_TOOL;
+}
+
+const PARADEX_SNIP12_FOLLOW_UP =
+	'Do not call this build tool again. SNIP-12 digest (not EVM tx, no gas): trigger_sign_result without txParams; broadcast_sign_result POSTs the stark signature to Paradex. JWT is cached after auth Execute. Do not store a trading session key.';
+
 const DERIVE_EIP712_FOLLOW_UP =
 	'Do not call this build tool again. EIP-712 digest (not EVM tx, no gas): trigger_sign_result without txParams; broadcast_sign_result POSTs the signature to Derive. Login headers are signed at POST time with the login session key. If Derive reports a stale nonce, rebuild. Do not retry the same signature.';
 
@@ -91,6 +101,9 @@ export function shouldStripCustomGasForMultisignBuild(
 		return true;
 	}
 	if (RYSK_EIP712_MULTISIGN_TOOLS.has(toolName)) {
+		return true;
+	}
+	if (isParadexStarkMultisignTool(toolName)) {
 		return true;
 	}
 	if (toolName === HYPERLIQUID_LIMIT_ORDER_MULTISIGN_TOOL) {
@@ -174,6 +187,9 @@ export function eip712MultisignFollowUp(
 	if (toolName.includes('derive') && isEip712BodyForSign(bodyForSign)) {
 		return DERIVE_EIP712_FOLLOW_UP;
 	}
+	if (isParadexStarkMultisignTool(toolName)) {
+		return PARADEX_SNIP12_FOLLOW_UP;
+	}
 	if (isEip712BodyForSign(bodyForSign)) {
 		return HYPERLIQUID_EXCHANGE_EIP712_FOLLOW_UP;
 	}
@@ -187,6 +203,7 @@ export function isKnownEip712MultisignTool(toolName: string): boolean {
 		HYPERLIQUID_STATIC_EIP712_MULTISIGN_TOOLS.has(toolName) ||
 		DERIVE_EIP712_MULTISIGN_TOOLS.has(toolName) ||
 		RYSK_EIP712_MULTISIGN_TOOLS.has(toolName) ||
+		isParadexStarkMultisignTool(toolName) ||
 		toolName === HYPERLIQUID_LIMIT_ORDER_MULTISIGN_TOOL
 	);
 }
