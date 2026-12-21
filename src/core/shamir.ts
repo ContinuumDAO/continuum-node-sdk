@@ -85,7 +85,7 @@ export function combineShares(shares: readonly string[]): string {
 }
 
 export function railgunSigningQuorum(keyType: string, threshold: number): number {
-	if (keyType === 'secp256k1' || keyType === 'ed25519' || keyType === 'bitcoin-taproot') {
+	if (keyType === 'secp256k1' || keyType === 'ed25519' || keyType === 'bitcoin-taproot' || keyType === 'stark') {
 		return threshold;
 	}
 	return threshold + 1;
