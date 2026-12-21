@@ -243,6 +243,17 @@ export async function deliverParadexSignature(args: {
 					receipts.push(JSON.stringify(posted ?? {ok: true}));
 					continue;
 				}
+				if (row.action === 'algo') {
+					const posted = await paradexPrivateSend({
+						network: networkOf(row),
+						path: '/algo/orders',
+						jwt,
+						method: 'POST',
+						body: {...body, signature: sig.paradex},
+					});
+					receipts.push(JSON.stringify(posted ?? {ok: true}));
+					continue;
+				}
 				pendingPlace.push({
 					delivery: row,
 					order: body,

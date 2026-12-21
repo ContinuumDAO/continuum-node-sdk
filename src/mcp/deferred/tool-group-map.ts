@@ -2554,6 +2554,8 @@ function classifyParadexPack(toolNameLower: string): DefiProtocolPack | null {
 		toolNameLower.includes('close_perp') ||
 		toolNameLower.includes('perp_bracket') ||
 		toolNameLower.includes('perp_protection') ||
+		toolNameLower.includes('twap') ||
+		toolNameLower.includes('algo') ||
 		toolNameLower.includes('cancel')
 	) {
 		return 'orders';
@@ -2563,6 +2565,7 @@ function classifyParadexPack(toolNameLower: string): DefiProtocolPack | null {
 		toolNameLower.includes('onboarding') ||
 		toolNameLower.includes('auth') ||
 		toolNameLower.includes('account') ||
+		toolNameLower.includes('set_account_margin') ||
 		toolNameLower.includes('balance') ||
 		toolNameLower.includes('position') ||
 		toolNameLower.includes('open_orders') ||
