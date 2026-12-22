@@ -54,6 +54,7 @@ import {
 	resolveProposalGasLimitWeiForDetailIndex,
 	tryParseNonceFromMessageRawForGetSig,
 	keyGenIdFromRecord,
+	signResultHasExecutableSignature,
 } from './sign-request-utils.js';
 import {
 	createPublicClientForChain,
@@ -496,7 +497,12 @@ export async function triggerSignResult(
 		const result = await mpcGetSignResultById(config, parsed.data.requestId);
 		if (result.ok) {
 			const thoughts = result.data.Thoughts ?? result.data.thoughts;
-			if (thoughts != null || result.data.r != null || result.data.s != null) {
+			if (
+				signResultHasExecutableSignature(result.data) ||
+				thoughts != null ||
+				result.data.r != null ||
+				result.data.s != null
+			) {
 				return {
 					ok: true,
 					data: {
