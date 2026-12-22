@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-20T16:22:52.882Z",
+  "generatedAt": "2026-12-22T13:24:58.093Z",
   "pages": [
     {
       "path": "ContinuumDAO/C3Caller/C3CallerDemo",
@@ -2694,7 +2694,7 @@
           "id": "related",
           "title": "Related",
           "level": 3,
-          "excerpt": "Asset management — register tokens after chains are configured Bitcoin — SegWit and Taproot custody MPC Accept/Reject loop — Use Custom Gas on create and fee override on Execute Compose transaction flow — chain must exist before compose / Foundry import KeyGens — secp256k1, ed25519, bitcoin taproot "
+          "excerpt": "Asset management — register tokens after chains are configured Bitcoin — SegWit and Taproot custody MPC Accept/Reject loop — Use Custom Gas on create and fee override on Execute Compose transaction flow — chain must exist before compose / Foundry import KeyGens — secp256k1, ed25519, bitcoin taproot,"
         }
       ],
       "excerpt": "Before you can compose transactions, import Foundry batches, or run DeFi protocol flows, your node needs chain configuration : RPC endpoints, explorers, and optional gas defaults. Chain config is stored on each node locally (not propagated to other Group members). Every node that will simulate, sign",
@@ -2730,6 +2730,7 @@
         "Submit — OK creates the multi-sign request",
         "Execute — deliver signatures",
         "Agent / API path",
+        "SNIP-12 typed-data signatures",
         "Bump / remove — mempool transactions",
         "Bump",
         "Remove",
@@ -2887,6 +2888,12 @@
           "excerpt": "The AI agent can call create compose eip712 multi sign request (continuum MCP, mpc compose group) with typed data legs built by @continuumdao/ctm mpc defi ( buildEip712Multisign and protocol adapters). Prefer that over hand rolling digests when a protocol adapter exists. See MCP servers — built in c"
         },
         {
+          "id": "snip-12-typed-data-signatures",
+          "title": "SNIP-12 typed-data signatures",
+          "level": 3,
+          "excerpt": "Paradex onboarding, auth, and orders use SNIP 12 , not EIP 712. The stark KeyGen signs a 32 byte digest. The multi sign request uses signRequestKind: stark snip12 . Execute delivers paradex onboarding or paradex exchange . Deposit is an Ethereum StarkGate transaction from the secp256k1 KeyGen. See D"
+        },
+        {
           "id": "bump-remove-mempool-transactions",
           "title": "Bump / remove — mempool transactions",
           "level": 3,
@@ -2996,7 +3003,7 @@
           "id": "supported-protocols",
           "title": "Supported protocols",
           "level": 3,
-          "excerpt": "Current packs: Uniswap v4 , Curve , Aerodrome (Base), Aave v4 , Compound III , Euler v2 , Morpho , Pendle , Lido , Ethena , Maple Syrup , Sky , GMX , Hyperliquid , Hyperliquid Outcomes , Arcus , Derive , Rysk , Trueo , Circle CCTP , Chainlink CCIP , Stargate , deBridge , THORChain , Venice , Railgun"
+          "excerpt": "Current packs: Uniswap v4 , Curve , Aerodrome (Base), Aave v4 , Compound III , Euler v2 , Morpho , Pendle , Lido , Ethena , Maple Syrup , Sky , GMX , Hyperliquid , Hyperliquid Outcomes , Arcus , Derive , Paradex , Rysk , Trueo , Circle CCTP , Chainlink CCIP , Stargate , deBridge , THORChain , Venice"
         },
         {
           "id": "for-ai-agents-defi-protocols",
@@ -3546,13 +3553,13 @@
           "id": "why-create-an-mpa-wallet-two-roles",
           "title": "Why create an MPA wallet (two roles)",
           "level": 3,
-          "excerpt": "The same node software supports two related purposes. You can use the first alone; the second is optional. Use MPC for fully decentralized self custody of Bitcoin (SegWit and Taproot), Ethereum and other EVM compatible assets , and — as support rolls out — Ed25519 chains (e.g. Solana, NEAR). Assets "
+          "excerpt": "The same node software supports two related purposes. You can use the first alone; the second is optional. Use MPC for fully decentralized self custody of Bitcoin (SegWit and Taproot), Ethereum and other EVM compatible assets , Paradex (a stark KeyGen), and — as support rolls out — Ed25519 chains (e"
         },
         {
           "id": "1-secure-decentralized-asset-custody-mpa-wallet",
           "title": "1. Secure, decentralized asset custody (MPA wallet)",
           "level": 4,
-          "excerpt": "Use MPC for fully decentralized self custody of Bitcoin (SegWit and Taproot), Ethereum and other EVM compatible assets , and — as support rolls out — Ed25519 chains (e.g. Solana, NEAR). Assets are held without a single Private Key , with: Loss safeguard — extra nodes (and a suitable threshold) so on"
+          "excerpt": "Use MPC for fully decentralized self custody of Bitcoin (SegWit and Taproot), Ethereum and other EVM compatible assets , Paradex (a stark KeyGen), and — as support rolls out — Ed25519 chains (e.g. Solana, NEAR). Assets are held without a single Private Key , with: Loss safeguard — extra nodes (and a"
         },
         {
           "id": "2-optional-secure-cross-chain-transactions-continuum-c3caller",
@@ -3686,7 +3693,7 @@
           "id": "from-a-trade-idea-to-a-multi-sign-request",
           "title": "From a trade idea to a multi-sign request",
           "level": 3,
-          "excerpt": "1. Choose a trade idea ( Build N , or ask the agent to build a specific idea). 2. Confirm sizing and execution venue when prompted (for example Hyperliquid, GMX, Arcus, Uniswap, or Derive perps — see DeFi protocol support). Derive options are not a trade idea venue. A Derive perp needs chain 1 , a s"
+          "excerpt": "1. Choose a trade idea ( Build N , or ask the agent to build a specific idea). 2. Confirm sizing and execution venue when prompted (for example Hyperliquid, GMX, Arcus, Uniswap, Derive perps, or Paradex perps — see DeFi protocol support). Derive options and Paradex options are not a trade idea venue"
         },
         {
           "id": "scheduling-with-cron",
@@ -3923,7 +3930,7 @@
           "id": "distributed-key-generation",
           "title": "Distributed Key Generation",
           "level": 4,
-          "excerpt": "n participants collaboratively run a distributed key generation protocol ( CGGMP24 for secp256k1 / ECDSA, FROST for Ed25519 / EdDSA), which, after several rounds of data interaction, results in a distributed public private key pair. The public key is publicly visible, while the private key appears i"
+          "excerpt": "n participants collaboratively run a distributed key generation protocol ( CGGMP24 for secp256k1 / ECDSA and stark, FROST for Ed25519 / EdDSA), which, after several rounds of data interaction, results in a distributed public private key pair. The public key is publicly visible, while the private key"
         },
         {
           "id": "distributed-signing",
@@ -4062,7 +4069,7 @@
           "id": "main-features",
           "title": "Main Features",
           "level": 2,
-          "excerpt": "The implementation and security of the MPC protocol are ensured by peer reviewed threshold signature schemes — CGGMP24 for ECDSA and FROST for EdDSA — maintained by the Lockness project under LF Decentralized Trust (Linux Foundation), together with secret sharing, homomorphic encryption, commitment "
+          "excerpt": "The implementation and security of the MPC protocol are ensured by peer reviewed threshold signature schemes — CGGMP24 for ECDSA (secp256k1 and stark) and FROST for EdDSA and Bitcoin Taproot — maintained by the Lockness project under LF Decentralized Trust (Linux Foundation), together with secret sh"
         },
         {
           "id": "1-decentralization",
@@ -4083,7 +4090,7 @@
           "excerpt": "Compatible with over 95% of blockchains, whether EVM or non EVM. It can dynamically adjust the number of nodes participating in signing and the threshold values, ensuring forward compatibility (i.e., the public key remains unchanged before and after threshold adjustments)."
         }
       ],
-      "excerpt": "The implementation and security of the MPC protocol are ensured by peer reviewed threshold signature schemes — CGGMP24 for ECDSA and FROST for EdDSA — maintained by the Lockness project under LF Decentralized Trust (Linux Foundation), together with secret sharing, homomorphic encryption, commitment ",
+      "excerpt": "The implementation and security of the MPC protocol are ensured by peer reviewed threshold signature schemes — CGGMP24 for ECDSA (secp256k1 and stark) and FROST for EdDSA and Bitcoin Taproot — maintained by the Lockness project under LF Decentralized Trust (Linux Foundation), together with secret sh",
       "url": "https://docs.continuumdao.org/ContinuumDAO/MPC/MainFeatures"
     },
     {
@@ -4328,7 +4335,7 @@
           "id": "4-key-type",
           "title": "(4) Key type",
           "level": 4,
-          "excerpt": "This is the cryptographic key type for which a signature is being sought. We currently support three key types: secp256k1 — ECDSA, threshold signing via CGGMP24 ; used by Ethereum, EVMs, and Bitcoin SegWit (P2WPKH) ( bc1q… ). One multi agree secp256k1 KeyGen can custody EVM assets and SegWit BTC tog"
+          "excerpt": "This is the cryptographic key type for which a signature is being sought. We currently support four key types: secp256k1 — ECDSA, threshold signing via CGGMP24 ; used by Ethereum, EVMs, and Bitcoin SegWit (P2WPKH) ( bc1q… ). One multi agree secp256k1 KeyGen can custody EVM assets and SegWit BTC toge"
         },
         {
           "id": "ai-flow",
@@ -4346,7 +4353,7 @@
           "id": "related",
           "title": "Related",
           "level": 3,
-          "excerpt": "Groups Configured Nodes Overview — 2/2 vs cross chain roles MPC Accept/Reject loop Configure the AI harness Eject to Private Key Joining the Continuum — tx check KeyGens for C3Caller Agent provision and configure Bitcoin — SegWit (secp256k1) vs Taproot (bitcoin taproot)"
+          "excerpt": "Groups Configured Nodes Overview — 2/2 vs cross chain roles MPC Accept/Reject loop Configure the AI harness Eject to Private Key Joining the Continuum — tx check KeyGens for C3Caller Agent provision and configure Bitcoin — SegWit (secp256k1) vs Taproot (bitcoin taproot) DeFi protocol support — Parad"
         }
       ],
       "excerpt": "A key (or KeyGen) contains the information that each node needs to take part in the joint creation of the Private Key to collectively sign transactions. A KeyGen has a public key but NO PRIVATE KEY . A new KeyGen can be requested by anyone in a Group. If all nodes in the Group agree to Join, then th",
