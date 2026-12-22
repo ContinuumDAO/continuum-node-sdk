@@ -1237,6 +1237,29 @@ export function finalizeP2wpkhTxHexFromUnsignedAndRs(params: {
   return tx.toHex()
 }
 
+function hexNo0x(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  return raw.trim().replace(/^0x/i, '')
+}
+
+/**
+ * Bitcoin finalize needs two 32-byte halves. secp256k1 stores r/s. Taproot stores
+ * a 64-byte BIP340 signaturehex and may leave r/s empty.
+ */
+export function bitcoinSignatureRsFromSignResult(
+  result: Record<string, unknown> | null | undefined,
+): { r: string; s: string } | null {
+  if (!result || typeof result !== 'object') return null
+  const sigR = hexNo0x(result.r ?? result.R ?? result.sigr ?? result.Sigr)
+  const sigS = hexNo0x(result.s ?? result.S ?? result.sigs ?? result.Sigs)
+  if (sigR && sigS) return { r: sigR, s: sigS }
+  const hex = hexNo0x(result.signaturehex ?? result.SignatureHex ?? result.signatureHex)
+  if (hex.length === 128 && /^[0-9a-fA-F]+$/.test(hex)) {
+    return { r: hex.slice(0, 64), s: hex.slice(64) }
+  }
+  return null
+}
+
 /** Attach key-path P2TR witness (64-byte BIP340 sig) to an unsigned v2 SegWit tx. */
 export function finalizeP2trKeyPathTxHexFromUnsignedAndRs(params: {
   unsignedTxHex: string

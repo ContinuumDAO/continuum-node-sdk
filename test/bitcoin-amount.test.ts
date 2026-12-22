@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import * as bitcoin from 'bitcoinjs-lib';
 import {bitcoinAmountToSats, satsToBtcString} from '../src/core/mpc/bitcoin-amount.ts';
 import {
+	bitcoinSignatureRsFromSignResult,
 	buildP2trKeyPathTransferDraft,
 	buildP2wpkhTransferDraft,
 	buildThorchainBitcoinSwapDraft,
@@ -146,4 +147,16 @@ test('Bitcoin MAX stays disabled when the UTXO cannot cover the THORChain minimu
 		}),
 		null,
 	);
+});
+
+test('taproot broadcast accepts a 64-byte signaturehex when r/s are empty', () => {
+	assert.deepEqual(
+		bitcoinSignatureRsFromSignResult({
+			signaturehex: '11'.repeat(32) + '22'.repeat(32),
+			sigr: '',
+			sigs: '',
+		}),
+		{r: '11'.repeat(32), s: '22'.repeat(32)},
+	);
+	assert.equal(bitcoinSignatureRsFromSignResult({sigr: '', sigs: ''}), null);
 });

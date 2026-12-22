@@ -17,6 +17,7 @@ import {
 	bitcoinNetworkFromDestinationChainId,
 	bitcoinTxIdFromRawHex,
 	broadcastBitcoinRawTxEsplora,
+	bitcoinSignatureRsFromSignResult,
 	finalizeP2trKeyPathTxHexFromUnsignedAndRs,
 	finalizeP2wpkhTxHexFromUnsignedAndRs,
 	isBitcoinSignRequestDestinationChain,
@@ -24,14 +25,6 @@ import {
 	type BitcoinPublicNetwork,
 	type BitcoinTransferScriptType,
 } from './bitcoin-transfer-draft.js';
-
-function signatureRs(result: Record<string, unknown>): {r: string; s: string} | null {
-	const r = result.r ?? result.R ?? result.sigr ?? result.Sigr;
-	const s = result.s ?? result.S ?? result.sigs ?? result.Sigs;
-	if (typeof r !== 'string' || typeof s !== 'string') return null;
-	if (!r.trim() || !s.trim()) return null;
-	return {r, s};
-}
 
 function stringField(rec: Record<string, unknown>, name: string): string {
 	const want = name.toLowerCase();
@@ -101,11 +94,11 @@ export async function broadcastBitcoinSignResult(
 	}
 	const signResult = await mpcGetSignResultById(config, requestId);
 	if (!signResult.ok) return signResult;
-	const rs = signatureRs(signResult.data);
+	const rs = bitcoinSignatureRsFromSignResult(signResult.data);
 	if (!rs) {
 		return {
 			ok: false,
-			reason: 'Sign result is missing r and s. Run Get Sig on the originator before broadcasting.',
+			reason: 'Sign result is missing the Bitcoin signature. Run Get Sig on the originator before broadcasting.',
 		};
 	}
 	const unsigned = getMessageRawForDetail(reqData, 0);
