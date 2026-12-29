@@ -16,6 +16,7 @@ import {
 	NODE_CONFIG_API_PATHS,
 	SetConfiguredNodesDataSchema,
 	SetConfiguredNodesInputSchema,
+	RotateRelayMqttKeyDataSchema,
 	SetMqttLoginDataSchema,
 	SetMqttLoginInputSchema,
 	SetMqttTlsKeyDataSchema,
@@ -292,6 +293,67 @@ export async function setMqttLogin(
 	});
 	if (!data.success) {
 		return {ok: false, reason: 'POST /postMQTTAuth response failed validation.'};
+	}
+	return {
+		ok: true,
+		data: {
+			...data.data,
+			selectedSigningKey: built.data.selectedSigningKey
+				? toSelectedSigner(built.data.selectedSigningKey)
+				: undefined,
+			signingMessage: built.data.canonicalJson,
+		},
+	};
+}
+
+export async function buildRotateRelayMqttKey(
+	config: NodeSdkConfig,
+	signing: ManagementSigningMethod = DEFAULT_MANAGEMENT_SIGNING,
+): Promise<SdkResult<BuiltManagementPostRequest>> {
+	return buildManagementPostRequest(
+		config,
+		{
+			path: NODE_CONFIG_API_PATHS.rotateRelayMqttKey,
+			buildRequestFields: () => ({}),
+		},
+		signing,
+	);
+}
+
+/** POST /rotateRelayMqttKey — Relay only. Writes a new MQTT CA and broker certificate. */
+export async function rotateRelayMqttKey(
+	config: NodeSdkConfig,
+	signing: ManagementSigningMethod = DEFAULT_MANAGEMENT_SIGNING,
+): Promise<
+	SdkResult<
+		z.infer<typeof RotateRelayMqttKeyDataSchema> & {
+			selectedSigningKey?: ReturnType<typeof toSelectedSigner>;
+			signingMessage: string;
+		}
+	>
+> {
+	const built = await buildRotateRelayMqttKey(config, signing);
+	if (!built.ok) {
+		return built;
+	}
+	const signed = await managementSign(config, signing, built.data.unsignedBody);
+	if (!signed.ok) {
+		return signed;
+	}
+	const posted = await managementPost<{message?: string; pendingRestart?: boolean}>(
+		config,
+		built.data.path,
+		signed.data,
+	);
+	if (!posted.ok) {
+		return posted;
+	}
+	const data = RotateRelayMqttKeyDataSchema.safeParse({
+		message: String(posted.data.message ?? 'MQTT key rotated'),
+		pendingRestart: posted.data.pendingRestart,
+	});
+	if (!data.success) {
+		return {ok: false, reason: 'POST /rotateRelayMqttKey response failed validation.'};
 	}
 	return {
 		ok: true,

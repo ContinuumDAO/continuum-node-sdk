@@ -317,6 +317,7 @@ export const GROUP_SEARCH_TAGS: Record<string, readonly string[]> = {
 		'mqtt',
 		'tls',
 		'mqtt login',
+		'rotate mqtt',
 		'configured nodes',
 		'restart',
 		'mosquitto',
@@ -1050,7 +1051,7 @@ export const GROUP_DESCRIPTIONS: Record<string, string> = {
 	docs: 'Official ContinuumDAO product documentation (docs.continuumdao.org)',
 	node_info: 'Node version, health, connectivity, logs, configured peers, Docker image update status',
 	node_config:
-		'Peer/relay IPs, MQTT TLS CA and login get/set, restart-gate (host compose restart)',
+		'Peer/relay IPs, MQTT TLS CA and login get/set, Relay MQTT key rotation, restart-gate (host compose restart)',
 	management_signer: 'Ed25519 management signer lifecycle and preferred signer',
 	group:
 		'MPC group requests: create/list group requests and agree/accept pending group requests',
@@ -1232,6 +1233,7 @@ export const TOOL_GROUP_BY_NAME: Record<string, string> = {
 	set_mqtt_tls_key: 'node_config',
 	get_mqtt_login: 'node_config',
 	set_mqtt_login: 'node_config',
+	rotate_relay_mqtt_key: 'node_config',
 	set_configured_nodes: 'node_config',
 	get_maintenance_restart_gate: 'node_config',
 	// management_signer
@@ -1621,6 +1623,7 @@ export const TOOL_SEARCH_TAGS: Record<string, readonly string[]> = {
 	set_mqtt_tls_key: ['mqtt', 'tls', 'set mqtt key', 'peer', 'ca cert'],
 	get_mqtt_login: ['mqtt', 'login', 'password', 'relay', 'mqtt auth'],
 	set_mqtt_login: ['mqtt', 'login', 'password', 'set mqtt login', 'peer'],
+	rotate_relay_mqtt_key: ['mqtt', 'rotate', 'relay', 'ca cert', 'mqtt key'],
 	set_configured_nodes: ['relay', 'peer ip', 'configured nodes', 'peers'],
 	get_maintenance_restart_gate: ['restart', 'compose', 'drain', 'maintenance'],
 

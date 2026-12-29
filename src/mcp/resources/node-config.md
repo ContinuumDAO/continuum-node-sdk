@@ -4,7 +4,7 @@ An external agent (Claude, Cursor, Grok) talks to **`http://127.0.0.1:8446/mcp`*
 
 **Published playbook (discover before or after connect):** `search_continuum_docs` → `get_continuum_doc` path `ContinuumDAO/MPAWallet/AgentProvision`. Humans: [Install a node](https://docs.continuumdao.org/ContinuumDAO/MPAWallet/Install). Oneshot flags: [CREATE_NODE_ONESHOT.md](https://github.com/ContinuumDAO/mpc-config/blob/main/docs/CREATE_NODE_ONESHOT.md).
 
-Peer/relay write, MQTT TLS and login get/set, and restart gate tools (`set_configured_nodes`, `get_mqtt_tls_public_key`, `set_mqtt_tls_key`, `get_mqtt_login`, `set_mqtt_login`, `get_maintenance_restart_gate`) are on **static tools/list** — call them directly. Do not wait on `activate_tool_group`. Read peers with **`get_configured_node_keys`** (`node_info`).
+Peer/relay write, MQTT TLS and login get/set, Relay MQTT key rotation, and restart gate tools (`set_configured_nodes`, `get_mqtt_tls_public_key`, `set_mqtt_tls_key`, `get_mqtt_login`, `set_mqtt_login`, `rotate_relay_mqtt_key`, `get_maintenance_restart_gate`) are on **static tools/list** — call them directly. Do not wait on `activate_tool_group`. Read peers with **`get_configured_node_keys`** (`node_info`).
 
 ## 0. Ask which topology before renting anything
 
@@ -93,7 +93,8 @@ On **each node you provisioned**, one tunnel at a time (relay first):
 2. Silent: `add_management_signer` then `set_preferred_management_signer` with the new public key. Do not leave bootstrap as preferred.
 3. `get_maintenance_restart_gate` (optional). Operator runs **`docker compose restart`** on that VPS. There is no MCP reboot tool. After restart, each peer fetches the relay certificate and MQTT login.
 4. If a peer reports that the fetch failed: on the **relay**, `get_mqtt_tls_public_key` and `get_mqtt_login`. On that peer, `set_mqtt_tls_key` and `set_mqtt_login`, then restart again.
-5. `get_configured_node_keys` / `get_connectivity_health` before switching tunnels.
+5. To replace the Relay MQTT key, call `rotate_relay_mqtt_key` on the Relay. Peers then fetch the new key if discovery is Open, or copy it with `get_mqtt_tls_public_key` / `set_mqtt_tls_key`.
+6. `get_configured_node_keys` / `get_connectivity_health` before switching tunnels.
 
 Do **not** `create_group_request`, `accept_group_request`, `create_key_gen_request`, or `accept_key_gen_request` except from the **home** node after mesh setup — and never Accept on a second node. Do not MCP nodes you did not provision.
 

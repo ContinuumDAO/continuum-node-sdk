@@ -482,6 +482,8 @@ export {
 	getMqttLogin,
 	buildSetMqttLogin,
 	setMqttLogin,
+	buildRotateRelayMqttKey,
+	rotateRelayMqttKey,
 	buildSetConfiguredNodes,
 	setConfiguredNodes,
 	getMaintenanceRestartGate,

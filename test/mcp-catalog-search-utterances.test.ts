@@ -207,6 +207,10 @@ test('utterance → set mqtt login → set_mqtt_login', () => {
 	assertToolInTopN('set mqtt login password', 'set_mqtt_login');
 });
 
+test('utterance → rotate relay mqtt key → rotate_relay_mqtt_key', () => {
+	assertToolInTopN('rotate relay mqtt key', 'rotate_relay_mqtt_key');
+});
+
 test('utterance → install catalog skill → add_skill_from_catalog', () => {
 	assertGroupInTopN('add skill from catalog', 'agent_skills');
 	assertToolInTopN('install skill from catalog', 'add_skill_from_catalog');

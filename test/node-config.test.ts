@@ -4,6 +4,7 @@ import {signedMessageForConfigUpdateImplement} from '../dist/api/config-update.j
 import type {NodeSdkConfig} from '../dist/config/schema.js';
 import {
 	DEFAULT_PEER_MANAGEMENT_HTTP_PORT,
+	buildRotateRelayMqttKey,
 	buildSetConfiguredNodes,
 	buildSetMqttLogin,
 	buildSetMqttTlsKey,
@@ -29,6 +30,7 @@ function makeConfig(): NodeSdkConfig {
 import {
 	GetMqttLoginDataSchema,
 	GetMqttTlsPublicKeyDataSchema,
+	NODE_CONFIG_API_PATHS,
 	SetConfiguredNodesInputSchema,
 	SetMqttLoginInputSchema,
 	SetMqttTlsKeyInputSchema,
@@ -128,11 +130,17 @@ test('buildSetMqttLogin rejects empty login fields', async () => {
 	assert.match(built.reason, /Invalid set MQTT login input/i);
 });
 
+test('rotate relay mqtt key uses the management rotate path', () => {
+	assert.equal(NODE_CONFIG_API_PATHS.rotateRelayMqttKey, '/rotateRelayMqttKey');
+	assert.equal(typeof buildRotateRelayMqttKey, 'function');
+});
+
 test('node_config tools are mapped to the node_config group', () => {
 	assert.equal(TOOL_GROUP_BY_NAME['get_mqtt_tls_public_key'], 'node_config');
 	assert.equal(TOOL_GROUP_BY_NAME['set_mqtt_tls_key'], 'node_config');
 	assert.equal(TOOL_GROUP_BY_NAME['get_mqtt_login'], 'node_config');
 	assert.equal(TOOL_GROUP_BY_NAME['set_mqtt_login'], 'node_config');
+	assert.equal(TOOL_GROUP_BY_NAME['rotate_relay_mqtt_key'], 'node_config');
 	assert.equal(TOOL_GROUP_BY_NAME['set_configured_nodes'], 'node_config');
 	assert.equal(TOOL_GROUP_BY_NAME['get_maintenance_restart_gate'], 'node_config');
 });

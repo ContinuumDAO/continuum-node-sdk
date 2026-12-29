@@ -6,6 +6,7 @@ import {
 	getMqttLogin,
 	getMqttTlsPublicKey,
 	setConfiguredNodes,
+	rotateRelayMqttKey,
 	setMqttLogin,
 	setMqttTlsKey,
 } from '../core/node-config.js';
@@ -16,6 +17,7 @@ import {
 	MaintenanceRestartGateDataSchema,
 	SetConfiguredNodesDataSchema,
 	SetConfiguredNodesInputSchema,
+	RotateRelayMqttKeyDataSchema,
 	SetMqttLoginDataSchema,
 	SetMqttLoginInputSchema,
 	SetMqttTlsKeyDataSchema,
@@ -77,6 +79,20 @@ export function registerNodeConfigTools(
 		},
 		async ({username, password}: {username: string; password: string}) =>
 			wrapSdk(setMqttLogin(config, {username, password})),
+	);
+
+	server.registerTool(
+		camelToSnake('rotateRelayMqttKey'),
+		{
+			description:
+				'Rotate the MQTT key on this Relay node (POST /rotateRelayMqttKey, management-signed). Writes a new CA and broker certificate. Host automation restarts Mosquitto and the node service. Peers then need the new key: Open relay discovery, or copy it with get_mqtt_tls_public_key. Use only on the Relay. Search tags: mqtt, rotate, relay, ca cert, mqtt key.',
+			inputSchema: z.object({}).strict(),
+			outputSchema: RotateRelayMqttKeyDataSchema.extend({
+				selectedSigningKey: SelectedSigningKeySchema.optional(),
+				signingMessage: z.string(),
+			}),
+		},
+		async () => wrapSdk(rotateRelayMqttKey(config)),
 	);
 
 	server.registerTool(

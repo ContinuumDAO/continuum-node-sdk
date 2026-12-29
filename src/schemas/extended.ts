@@ -692,6 +692,7 @@ export const NODE_CONFIG_API_PATHS = {
 	postMqttKey: '/postMSQTTKey',
 	getMqttAuth: '/getMQTTAuth',
 	postMqttAuth: '/postMQTTAuth',
+	rotateRelayMqttKey: '/rotateRelayMqttKey',
 	configUpdatePlan: '/configUpdatePlan',
 	configUpdateImplement: '/configUpdateImplement',
 	restartGate: '/maintenance/restartGate',
@@ -785,6 +786,13 @@ export const SetMqttLoginDataSchema = z
 	.object({
 		message: z.string(),
 		restartRequired: z.literal(true),
+	})
+	.strict();
+
+export const RotateRelayMqttKeyDataSchema = z
+	.object({
+		message: z.string(),
+		pendingRestart: z.boolean().optional(),
 	})
 	.strict();
 
