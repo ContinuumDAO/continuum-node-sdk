@@ -198,14 +198,16 @@ Orchestration sub-agents should call `sendKeyGenMessage` once per task with `rep
 
 ---
 
-## Node config (peers, MQTT TLS, restart gate)
+## Node config (peers, MQTT TLS, MQTT login, restart gate)
 
-Management-signed writes. MCP tools live in deferred group `node_config`. After peer or MQTT writes, restart the node from the host (`docker compose restart`) — there is no reboot MCP tool. See `src/mcp/resources/node-config.md`. Agents discovering how to provision a new VPS should `search_continuum_docs` / `get_continuum_doc` path `ContinuumDAO/MPAWallet/AgentProvision` before (or as well as) these tools.
+Management-signed writes. MCP tools live in deferred group `node_config`. After peer or MQTT writes, restart the node from the host (`docker compose restart`) — there is no reboot MCP tool. After restart, peers fetch the relay certificate and MQTT login. Use the MQTT get/set tools only if that fetch fails. See `src/mcp/resources/node-config.md`. Agents discovering how to provision a new VPS should `search_continuum_docs` / `get_continuum_doc` path `ContinuumDAO/MPAWallet/AgentProvision` before (or as well as) these tools.
 
 | Function | Input | Output |
 |----------|-------|--------|
 | `getMqttTlsPublicKey(config)` | — | `{ path, caCertPem }` (`GET /getMSQTTKey`) |
 | `buildSetMqttTlsKey` / `setMqttTlsKey(config, { caCertPem }, signing?)` | PEM certificate | `{ path, message, restartRequired: true }` (`POST /postMSQTTKey`; sign **PEM bytes**) |
+| `getMqttLogin(config)` | — | `{ username, password }` (`GET /getMQTTAuth`) |
+| `buildSetMqttLogin` / `setMqttLogin(config, { username, password }, signing?)` | broker login | `{ message, restartRequired: true }` (`POST /postMQTTAuth`; sign **canonical JSON**) |
 | `buildSetConfiguredNodes` / `setConfiguredNodes(config, { peers, managementHttpPort? }, signing?)` | IPv4 list; **first is relay** (default port `8081`) | `{ message, restartRequired: true, … }` (`POST /configUpdatePlan` then `/configUpdateImplement`) |
 | `getMaintenanceRestartGate(config)` | — | `{ draining, inFlight, readyForProcessExit, message? }` |
 

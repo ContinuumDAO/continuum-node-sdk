@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-22T13:24:58.093Z",
+  "generatedAt": "2026-12-29T15:56:22.705Z",
   "pages": [
     {
       "path": "ContinuumDAO/C3Caller/C3CallerDemo",
@@ -2319,7 +2319,7 @@
           "id": "4-topology-playbooks-after-oneshot",
           "title": "4. Topology playbooks (after oneshot)",
           "level": 3,
-          "excerpt": "A1 — 2/2 (only if they accept no spare): oneshot on two VPS in different regions , ideally different providers . Sequential tunnels: same peer list and new signer on both , then restart so the peer fetches the certificate. Then stay on the relay . Originate Group both node id s and a secp256k1 KeyGe"
+          "excerpt": "A1 — 2/2 (only if they accept no spare): oneshot on two VPS in different regions , ideally different providers . Sequential tunnels: same peer list and new signer on both , then restart so the peer fetches the certificate and MQTT login. Then stay on the relay . Originate Group both node id s and a "
         },
         {
           "id": "5-hand-off-to-the-user",
@@ -2403,10 +2403,8 @@
       "section": "Using an MPA wallet",
       "headings": [
         "Attach your node",
-        "Hosted app over an SSH tunnel",
-        "Option 1: Browser HTTPS",
-        "Option 2: Node hosted app (local PC)",
-        "Option 3: Node hosted app (SSH tunnel)",
+        "Option 1: Node hosted app (local PC)",
+        "Option 2: Node hosted app (SSH tunnel)",
         "One node at a time from your PC",
         "For AI agents — ports and one node at a time",
         "Management signing at attach",
@@ -2417,31 +2415,19 @@
           "id": "attach-your-node",
           "title": "Attach your node",
           "level": 2,
-          "excerpt": "Open mpa.continuumdao.org. Your browser talks to your node — ContinuumDAO does not relay day to day control traffic. For management signing (Accept/Reject on multi sign, backups, KeyGen actions), prefer devices not used for everyday browsing ; the most secure pattern is a separate dedicated device p"
+          "excerpt": "Open the node hosted app at http://127.0.0.1:3333 . Your browser talks to your node — ContinuumDAO does not relay day to day control traffic. mpa.continuumdao.org is the ContinuumDAO connection site. It shows local PC and SSH tunnel instructions, then hands you off to the node hosted app. Wallet, Mu"
         },
         {
-          "id": "hosted-app-over-an-ssh-tunnel",
-          "title": "Hosted app over an SSH tunnel",
+          "id": "option-1-node-hosted-app-local-pc",
+          "title": "Option 1: Node hosted app (local PC)",
           "level": 3,
-          "excerpt": "If Browser HTTPS is hidden for your region, choose Node hosted app (local PC) or Node hosted app (SSH tunnel) only. Acknowledge the compliance banner, then follow Option 2 or Option 3 below (not Browser HTTPS). <img src=\"/ media/attach option ssh tunnel.png\" alt=\"\" /"
+          "excerpt": "Use when the node runs on the same PC as your browser. 1. Open mpa.continuumdao.org and choose Node hosted app (local PC) , or open http://127.0.0.1:3333 directly. 2. On the local app, attach with plain HTTP to 127.0.0.1:8080 (management) as prompted. 3. Continue with Management signing at attach. <"
         },
         {
-          "id": "option-1-browser-https",
-          "title": "Option 1: Browser HTTPS",
+          "id": "option-2-node-hosted-app-ssh-tunnel",
+          "title": "Option 2: Node hosted app (SSH tunnel)",
           "level": 3,
-          "excerpt": "Attach over HTTPS to your node’s read port. You need a short lived read JWT and a browser that trusts the node’s self signed browser.crt . Recommended order: attach via a Node hosted app option first (Option 2 or 3 below), open Node → Fetch Self Signed Web Cert , download browser.crt , import it int"
-        },
-        {
-          "id": "option-2-node-hosted-app-local-pc",
-          "title": "Option 2: Node hosted app (local PC)",
-          "level": 3,
-          "excerpt": "Use when the node runs on the same PC as your browser. 1. Select Node hosted app (local PC) . 2. Your browser opens the local node app at http://127.0.0.1:3333 on the same path (e.g. /multi sign stays /multi sign ). 3. No public IP field and no SSH command. 4. On the local app, attach with plain HTT"
-        },
-        {
-          "id": "option-3-node-hosted-app-ssh-tunnel",
-          "title": "Option 3: Node hosted app (SSH tunnel)",
-          "level": 3,
-          "excerpt": "Use when the node runs on a remote VPS (or another machine you reach over SSH). This is a good default option to connect to a remote node, e.g. on a VPS. It does not require a Let's Encrypt style HTTPS cert on the node, or importing a self signed cert into your browser. 1. Select Node hosted app (SS"
+          "excerpt": "Use when the node runs on a remote VPS (or another machine you reach over SSH). This is the default way to connect to a remote node. It does not require a Let's Encrypt style HTTPS cert on the node, or importing a self signed cert into your browser. 1. Open mpa.continuumdao.org and choose Node hoste"
         },
         {
           "id": "one-node-at-a-time-from-your-pc",
@@ -2459,7 +2445,7 @@
           "id": "management-signing-at-attach",
           "title": "Management signing at attach",
           "level": 3,
-          "excerpt": "After you reach the node app (any attach option above), you connect with a management signer : Signer When to use Ed25519 No Ethereum signer required. Set PublicMgtKey (and optional added keys) on the node at install time. Ethereum signer (EIP 191) Optional. Requires NodeMgtKey in config — see Manag"
+          "excerpt": "After you reach the node app, you connect with a management signer : Signer When to use Ed25519 No Ethereum signer required. Set PublicMgtKey (and optional added keys) on the node at install time. Ethereum signer (EIP 191) Optional. Requires NodeMgtKey in config — see Management signing and devices."
         },
         {
           "id": "related",
@@ -2468,7 +2454,7 @@
           "excerpt": "MPC Accept/Reject loop Install a node Overview Running an MPC Node Default Ed25519 signer Backup and restoration"
         }
       ],
-      "excerpt": "Open mpa.continuumdao.org. Your browser talks to your node — ContinuumDAO does not relay day to day control traffic. For management signing (Accept/Reject on multi sign, backups, KeyGen actions), prefer devices not used for everyday browsing ; the most secure pattern is a separate dedicated device p",
+      "excerpt": "Open the node hosted app at http://127.0.0.1:3333 . Your browser talks to your node — ContinuumDAO does not relay day to day control traffic. mpa.continuumdao.org is the ContinuumDAO connection site. It shows local PC and SSH tunnel instructions, then hands you off to the node hosted app. Wallet, Mu",
       "url": "https://docs.continuumdao.org/ContinuumDAO/MPAWallet/AttachYourNode"
     },
     {
@@ -3288,7 +3274,7 @@
           "id": "for-ai-agents",
           "title": "For AI agents",
           "level": 5,
-          "excerpt": "Full mesh playbook: Agent provision and configure. Write the same peer list on each node ( set configured nodes ), then have the operator restart that node. Do not call get mqtt tls public key or set mqtt tls key unless the peer reports Could not fetch the relay certificate. Those tools map to GET /"
+          "excerpt": "Full mesh playbook: Agent provision and configure. Write the same peer list on each node ( set configured nodes ), then have the operator restart that node. Do not call get mqtt tls public key / set mqtt tls key or get mqtt login / set mqtt login unless the peer reports Could not fetch the relay cer"
         },
         {
           "id": "then-create-a-group-and-a-keygen",
@@ -3547,7 +3533,7 @@
           "id": "an-overview-of-the-multi-party-agent-wallet",
           "title": "An Overview of the Multi-party Agent Wallet",
           "level": 2,
-          "excerpt": "The MPA wallet is an AI first wallet: people and AI agents jointly control a single wallet address using Multi Party Computation (MPC). Every node ships with a built in AI agent harness — the natural way to propose trades, run analysis, and drive DeFi flows — while a rich frontend (mpa.continuumdao."
+          "excerpt": "The MPA wallet is an AI first wallet: people and AI agents jointly control a single wallet address using Multi Party Computation (MPC). Every node ships with a built in AI agent harness — the natural way to propose trades, run analysis, and drive DeFi flows — while the node hosted frontend ( http://"
         },
         {
           "id": "why-create-an-mpa-wallet-two-roles",
@@ -3571,7 +3557,7 @@
           "id": "using-the-wallet-ai-first-rich-frontend-always",
           "title": "Using the wallet — AI-first, rich frontend always",
           "level": 3,
-          "excerpt": "The MPA wallet is AI first by design : the built in AI agent harness is the recommended path for market analysis, trade ideas, and protocol workflows — with your threshold still bounding every signature. You do not need the agent to use the wallet. The rich frontend (hosted at mpa.continuumdao.org o"
+          "excerpt": "The MPA wallet is AI first by design : the built in AI agent harness is the recommended path for market analysis, trade ideas, and protocol workflows — with your threshold still bounding every signature. You do not need the agent to use the wallet. The node hosted frontend is a complete wallet UI : "
         },
         {
           "id": "fully-decentralized-custody",
@@ -3598,7 +3584,7 @@
           "excerpt": "Attach your node veCTM on your node Private VPN MPA billing Chain management Asset management Contact management Bitcoin MPC Accept/Reject loop Compose transaction flow Install a node Backup and restoration Configure the AI harness KeyGens Eject to Private Key Joining the Continuum — optional cross "
         }
       ],
-      "excerpt": "The MPA wallet is an AI first wallet: people and AI agents jointly control a single wallet address using Multi Party Computation (MPC). Every node ships with a built in AI agent harness — the natural way to propose trades, run analysis, and drive DeFi flows — while a rich frontend (mpa.continuumdao.",
+      "excerpt": "The MPA wallet is an AI first wallet: people and AI agents jointly control a single wallet address using Multi Party Computation (MPC). Every node ships with a built in AI agent harness — the natural way to propose trades, run analysis, and drive DeFi flows — while the node hosted frontend ( http://",
       "url": "https://docs.continuumdao.org/ContinuumDAO/MPAWallet/Overview"
     },
     {

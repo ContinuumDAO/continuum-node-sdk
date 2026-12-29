@@ -5,6 +5,7 @@ import type {NodeSdkConfig} from '../dist/config/schema.js';
 import {
 	DEFAULT_PEER_MANAGEMENT_HTTP_PORT,
 	buildSetConfiguredNodes,
+	buildSetMqttLogin,
 	buildSetMqttTlsKey,
 	extractIpv4Host,
 	isUnsetRelayPlaceholderAddress,
@@ -26,8 +27,10 @@ function makeConfig(): NodeSdkConfig {
 	};
 }
 import {
+	GetMqttLoginDataSchema,
 	GetMqttTlsPublicKeyDataSchema,
 	SetConfiguredNodesInputSchema,
+	SetMqttLoginInputSchema,
 	SetMqttTlsKeyInputSchema,
 } from '../dist/schemas/extended.js';
 import {TOOL_GROUP_BY_NAME} from '../dist/mcp/deferred/tool-group-map.js';
@@ -82,6 +85,23 @@ test('GetMqttTlsPublicKeyDataSchema matches GET /getMSQTTKey shape', () => {
 	assert.equal(parsed.success, true);
 });
 
+test('SetMqttLoginInputSchema requires username and password', () => {
+	assert.equal(SetMqttLoginInputSchema.safeParse({username: '', password: 'x'}).success, false);
+	assert.equal(SetMqttLoginInputSchema.safeParse({username: 'continuum', password: ''}).success, false);
+	assert.equal(
+		SetMqttLoginInputSchema.safeParse({username: 'continuum', password: 'secret'}).success,
+		true,
+	);
+});
+
+test('GetMqttLoginDataSchema matches GET /getMQTTAuth shape', () => {
+	const parsed = GetMqttLoginDataSchema.safeParse({
+		username: 'continuum',
+		password: 'secret',
+	});
+	assert.equal(parsed.success, true);
+});
+
 test('signedMessageForConfigUpdateImplement prefixes sha256 of YAML', async () => {
 	const msg = await signedMessageForConfigUpdateImplement('hello: world\n');
 	assert.match(msg, /^configUpdateImplement\|[0-9a-f]{64}$/);
@@ -101,9 +121,18 @@ test('buildSetMqttTlsKey rejects non-PEM', async () => {
 	assert.match(built.reason, /PEM-encoded CERTIFICATE/i);
 });
 
+test('buildSetMqttLogin rejects empty login fields', async () => {
+	const built = await buildSetMqttLogin(makeConfig(), {username: 'continuum', password: '   '});
+	assert.equal(built.ok, false);
+	if (built.ok) return;
+	assert.match(built.reason, /Invalid set MQTT login input/i);
+});
+
 test('node_config tools are mapped to the node_config group', () => {
 	assert.equal(TOOL_GROUP_BY_NAME['get_mqtt_tls_public_key'], 'node_config');
 	assert.equal(TOOL_GROUP_BY_NAME['set_mqtt_tls_key'], 'node_config');
+	assert.equal(TOOL_GROUP_BY_NAME['get_mqtt_login'], 'node_config');
+	assert.equal(TOOL_GROUP_BY_NAME['set_mqtt_login'], 'node_config');
 	assert.equal(TOOL_GROUP_BY_NAME['set_configured_nodes'], 'node_config');
 	assert.equal(TOOL_GROUP_BY_NAME['get_maintenance_restart_gate'], 'node_config');
 });

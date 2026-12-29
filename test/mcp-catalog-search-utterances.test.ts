@@ -203,6 +203,10 @@ test('utterance → set relay peer ips → node_config', () => {
 	assertToolInTopN('set mqtt tls ca cert', 'set_mqtt_tls_key');
 });
 
+test('utterance → set mqtt login → set_mqtt_login', () => {
+	assertToolInTopN('set mqtt login password', 'set_mqtt_login');
+});
+
 test('utterance → install catalog skill → add_skill_from_catalog', () => {
 	assertGroupInTopN('add skill from catalog', 'agent_skills');
 	assertToolInTopN('install skill from catalog', 'add_skill_from_catalog');

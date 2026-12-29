@@ -4,7 +4,7 @@ An external agent (Claude, Cursor, Grok) talks to **`http://127.0.0.1:8446/mcp`*
 
 **Published playbook (discover before or after connect):** `search_continuum_docs` → `get_continuum_doc` path `ContinuumDAO/MPAWallet/AgentProvision`. Humans: [Install a node](https://docs.continuumdao.org/ContinuumDAO/MPAWallet/Install). Oneshot flags: [CREATE_NODE_ONESHOT.md](https://github.com/ContinuumDAO/mpc-config/blob/main/docs/CREATE_NODE_ONESHOT.md).
 
-Peer/relay write, MQTT TLS get/set, and restart gate tools (`set_configured_nodes`, `get_mqtt_tls_public_key`, `set_mqtt_tls_key`, `get_maintenance_restart_gate`) are on **static tools/list** — call them directly. Do not wait on `activate_tool_group`. Read peers with **`get_configured_node_keys`** (`node_info`).
+Peer/relay write, MQTT TLS and login get/set, and restart gate tools (`set_configured_nodes`, `get_mqtt_tls_public_key`, `set_mqtt_tls_key`, `get_mqtt_login`, `set_mqtt_login`, `get_maintenance_restart_gate`) are on **static tools/list** — call them directly. Do not wait on `activate_tool_group`. Read peers with **`get_configured_node_keys`** (`node_info`).
 
 ## 0. Ask which topology before renting anything
 
@@ -20,9 +20,9 @@ The relay is still a single MQTT hub — say that clearly — but signing nodes 
 
 | Option | Tell the user | Rent / oneshot | Then |
 |--------|---------------|----------------|------|
-| **A — Standalone set they control** | They run every signing node. Ask **how many can die** before the wallet is stuck. **Recommend 2-of-3**, split across **regions and providers**. | **N** Ubuntu/Debian VPS | Same relay (first slot) on every node. MQTT key from relay → others. Group + KeyGen with chosen **gate**. |
-| **B — Join an established group** | Someone already has a relay. | **One** VPS | Prefer a **different region and provider** than the existing peers. Import **relay IP** + **MQTT TLS public key**. Do not invent a second relay. |
-| **C — This node is the relay; invite others** | They host MQTT. | **One** VPS to start | `get_mqtt_tls_public_key` and share IP + PEM. Invitees run B; ask them to use other regions/providers. |
+| **A — Standalone set they control** | They run every signing node. Ask **how many can die** before the wallet is stuck. **Recommend 2-of-3**, split across **regions and providers**. | **N** Ubuntu/Debian VPS | Same relay (first slot) on every node. Restart; each peer fetches the certificate and MQTT login. Group + KeyGen with chosen **gate**. |
+| **B — Join an established group** | Someone already has a relay. | **One** VPS | Prefer a **different region and provider** than the existing peers. First row is **their** relay IP. Restart; the certificate and MQTT login are fetched. Do not invent a second relay. Copy the PEM and login only if that fetch fails. |
+| **C — This node is the relay; invite others** | They host MQTT. | **One** VPS to start | This node’s public IP is the first row here and on every other node. Invitees run B; ask them to use other regions/providers. Copy the PEM and MQTT login only if a peer could not fetch them. |
 
 ### Option A — 2/2 vs extra nodes for safety
 
@@ -34,7 +34,7 @@ The relay is still a single MQTT hub — say that clearly — but signing nodes 
 
 `gate` is the signing threshold (`2 ≤ gate ≤ N`). Loss-safety requires **gate &lt; N**. Redundancy without diversity (three droplets in one region on one account) is a weak spare.
 
-One installed node cannot finish a KeyGen alone. MQTT key is an **invite secret** (relay → peers), not a public paste. Every collaborator must use the **same first/relay IPv4**.
+One installed node cannot finish a KeyGen alone. The MQTT certificate and login are **invite secrets** (relay → peers), not a public paste. Every collaborator must use the **same first/relay IPv4**. After restart, each peer fetches both files. Copy them only if that fetch fails.
 
 **VPS rental is out of scope.** Continuum does not buy machines. After the user picks a topology, tell them (or Claude with their cloud account) to rent the matching Ubuntu/Debian VPS count with public IPv4 and `ssh root@`, **not all from one panel**. x402 or any other pay-for-VM path is optional and external.
 
@@ -90,9 +90,9 @@ Point the MCP client at `http://127.0.0.1:8446/mcp`. First node calls: `get_heal
 On **each node you provisioned**, one tunnel at a time (relay first):
 
 1. `set_configured_nodes` with the same `peers: [relayIpv4, ...otherIpv4]`.
-2. On the **relay**: `get_mqtt_tls_public_key`. On each other provisioned node: `set_mqtt_tls_key` with that PEM.
-3. Silent: `add_management_signer` then `set_preferred_management_signer` with the new public key. Do not leave bootstrap as preferred.
-4. `get_maintenance_restart_gate` (optional). Operator runs **`docker compose restart`** on that VPS. There is no MCP reboot tool.
+2. Silent: `add_management_signer` then `set_preferred_management_signer` with the new public key. Do not leave bootstrap as preferred.
+3. `get_maintenance_restart_gate` (optional). Operator runs **`docker compose restart`** on that VPS. There is no MCP reboot tool. After restart, each peer fetches the relay certificate and MQTT login.
+4. If a peer reports that the fetch failed: on the **relay**, `get_mqtt_tls_public_key` and `get_mqtt_login`. On that peer, `set_mqtt_tls_key` and `set_mqtt_login`, then restart again.
 5. `get_configured_node_keys` / `get_connectivity_health` before switching tunnels.
 
 Do **not** `create_group_request`, `accept_group_request`, `create_key_gen_request`, or `accept_key_gen_request` except from the **home** node after mesh setup — and never Accept on a second node. Do not MCP nodes you did not provision.
@@ -103,24 +103,24 @@ Do **not** `create_group_request`, `accept_group_request`, `create_key_gen_reque
 
 ### A1 — 2/2 (only if they accept no spare node)
 
-1. Oneshot on two VPS in **different regions**, ideally **different providers**. Sequential tunnels: peers + MQTT + new signer on **both**.
+1. Oneshot on two VPS in **different regions**, ideally **different providers**. Sequential tunnels: same peer list and new signer on **both**, then restart so the peer fetches the certificate and MQTT login.
 2. Stay on the **relay**. `get_connectivity_health`.
 3. `create_group_request` and a secp256k1 `create_key_gen_request` (`gate: 2`, `msgCheck: multi-agree`) from the relay only. Ask whether they also want a Schnorr Bitcoin Taproot KeyGen (`keyType: bitcoin-taproot`, same gate and `multi-agree`). User **Accepts** on the other node.
 
 ### A2 — 2-of-3 (recommended)
 
-Same as A1 with **three** VPS — **different regions**, **at least two providers**. Sequential tunnels for peers/MQTT/signer on all three (`peers: [relay, a, b]`). Stay on the relay. Group all three IDs. secp256k1 KeyGen `gate: 2`. Ask whether they also want a Schnorr Bitcoin Taproot KeyGen (`bitcoin-taproot`, same gate). User Accepts on the other two.
+Same as A1 with **three** VPS — **different regions**, **at least two providers**. Sequential tunnels for the same peer list and signer on all three (`peers: [relay, a, b]`), then restart so each peer fetches the certificate and MQTT login. Stay on the relay. Group all three IDs. secp256k1 KeyGen `gate: 2`. Ask whether they also want a Schnorr Bitcoin Taproot KeyGen (`bitcoin-taproot`, same gate). User Accepts on the other two.
 
 ### B — Join existing
 
 1. Oneshot on one VPS. Prefer a **region and provider** the existing group does not already use.
-2. Get **relay IPv4** and **MQTT PEM** from the existing operators.
-3. `set_configured_nodes` with their full peer list (their relay first). `set_mqtt_tls_key`. Restart. Accept/create group as they instruct.
+2. Get **relay IPv4** from the existing operators. This node’s public IP must be on the relay’s list and every other peer’s list.
+3. `set_configured_nodes` with their full peer list (their relay first). Restart; the certificate and MQTT login are fetched. Copy the PEM (`get_mqtt_tls_public_key` / `set_mqtt_tls_key`) and login (`get_mqtt_login` / `set_mqtt_login`) only if that fetch fails. Accept/create group as they instruct.
 
 ### C — Become relay and invite
 
 1. Oneshot on one VPS. `set_configured_nodes` with at least `[thisPublicIpv4]` (add invitee IPs when known).
-2. `get_mqtt_tls_public_key`. Give invitees: public IP, relay slot, PEM.
+2. Give invitees the relay public IP and tell them to run B. Copy the PEM and MQTT login only if a peer could not fetch them.
 3. They run playbook B on VPS in **other regions / providers**. Add their IPs and restart when the list grows. Group/KeyGen only after enough healthy peers for the chosen gate. Prefer a 2-of-3+ gate so the mesh has node redundancy.
 
 ## 5. Hand-off to the user

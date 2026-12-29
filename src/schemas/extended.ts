@@ -690,6 +690,8 @@ export const GetConfiguredNodeKeysDataSchema = z
 export const NODE_CONFIG_API_PATHS = {
 	getMqttKey: '/getMSQTTKey',
 	postMqttKey: '/postMSQTTKey',
+	getMqttAuth: '/getMQTTAuth',
+	postMqttAuth: '/postMQTTAuth',
 	configUpdatePlan: '/configUpdatePlan',
 	configUpdateImplement: '/configUpdateImplement',
 	restartGate: '/maintenance/restartGate',
@@ -760,6 +762,27 @@ export const GetMqttTlsPublicKeyDataSchema = z
 export const SetMqttTlsKeyDataSchema = z
 	.object({
 		path: z.string(),
+		message: z.string(),
+		restartRequired: z.literal(true),
+	})
+	.strict();
+
+export const SetMqttLoginInputSchema = z
+	.object({
+		username: z.string().trim().min(1),
+		password: z.string().trim().min(1),
+	})
+	.strict();
+
+export const GetMqttLoginDataSchema = z
+	.object({
+		username: z.string(),
+		password: z.string(),
+	})
+	.strict();
+
+export const SetMqttLoginDataSchema = z
+	.object({
 		message: z.string(),
 		restartRequired: z.literal(true),
 	})

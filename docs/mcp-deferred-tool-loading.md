@@ -302,7 +302,7 @@ Default **pinned groups** at init: `discovery`, `node_info`, `management_signer`
 |----------|------------------|-----------------|-------|
 | `discovery` | `deferred/discovery-tools.ts` | **Yes** | `list_tool_groups`, `search_continuum_tools`, `activate_tool_group`, `deactivate_tool_group` |
 | `node_info` | `node.ts` | **Yes** (subset) | Pinned: `version`, `get_health`, `get_connectivity_health`, `node_id`; activate for logs, subscriptions, **`get_configured_node_keys`** |
-| `node_config` | `node-config.ts` | No | `set_configured_nodes`, MQTT TLS get/set, `get_maintenance_restart_gate` (host compose restart; no reboot tool) |
+| `node_config` | `node-config.ts` | No | `set_configured_nodes`, MQTT TLS and login get/set, `get_maintenance_restart_gate` (host compose restart; no reboot tool) |
 | `management_signer` | `management-signer.ts` | **Yes** (subset) | Pinned: `get_preferred_management_signer`, `get_management_signers`; activate for add/create/set |
 | `defi_discovery` | `defi/discovery.ts` | **Yes** | `list_defi_protocols`, `load_defi_protocol`, `unload_defi_protocol`, protocol metadata tools |
 | `group` | `group.ts` | No | Group formation loop |
@@ -335,7 +335,7 @@ Default **pinned groups** at init: `discovery`, `node_info`, `management_signer`
 | `catalog:crypto-banter-newsletters` | `crypto-banter-newsletters/register.ts` | No | **Optional** — `/mcp/crypto-banter-newsletters` or hub catalog `crypto-banter-newsletters`; load via agent MCP servers, **not** continuum `activate_tool_group` |
 | `catalog:arkham-intel` | `arkham-intel/register.ts` | No | **Optional** — `/mcp/arkham-intel` or hub catalog `arkham-intel`; load via agent MCP servers, **not** continuum `activate_tool_group` |
 
-**Out of scope (no MCP bundle):** node install/oneshot (see docs page `ContinuumDAO/MPAWallet/AgentProvision`), LLM provider selection, HTTP reboot, pre-signing, c3caller relayer admin, non-EVM chains, KeyGen eject/export, agent orchestration HTTP routes. Peer/relay + MQTT TLS are **`node_config`**.
+**Out of scope (no MCP bundle):** node install/oneshot (see docs page `ContinuumDAO/MPAWallet/AgentProvision`), LLM provider selection, HTTP reboot, pre-signing, c3caller relayer admin, non-EVM chains, KeyGen eject/export, agent orchestration HTTP routes. Peer/relay + MQTT TLS and login are **`node_config`**.
 
 ### 6.1 MPC read vs compose vs execute split
 

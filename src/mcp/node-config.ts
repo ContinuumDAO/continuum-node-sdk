@@ -3,16 +3,21 @@ import {z} from 'zod';
 import type {NodeSdkConfig} from '../config/schema.js';
 import {
 	getMaintenanceRestartGate,
+	getMqttLogin,
 	getMqttTlsPublicKey,
 	setConfiguredNodes,
+	setMqttLogin,
 	setMqttTlsKey,
 } from '../core/node-config.js';
 import {SelectedSigningKeySchema} from '../schemas/extended.js';
 import {
+	GetMqttLoginDataSchema,
 	GetMqttTlsPublicKeyDataSchema,
 	MaintenanceRestartGateDataSchema,
 	SetConfiguredNodesDataSchema,
 	SetConfiguredNodesInputSchema,
+	SetMqttLoginDataSchema,
+	SetMqttLoginInputSchema,
 	SetMqttTlsKeyDataSchema,
 	SetMqttTlsKeyInputSchema,
 } from '../schemas/extended.js';
@@ -26,7 +31,7 @@ export function registerNodeConfigTools(
 		camelToSnake('getMqttTlsPublicKey'),
 		{
 			description:
-				'Fetch this node’s MQTT broker TLS CA certificate (GET /getMSQTTKey). Use on the relay to export the invite secret for peers. Search tags: mqtt, tls, relay, ca cert, peers.',
+				'Fetch this node’s MQTT broker TLS CA certificate (GET /getMSQTTKey). After restart, peers fetch the certificate themselves. Use on the relay only if a peer reports that the fetch failed. Search tags: mqtt, tls, relay, ca cert, peers.',
 			inputSchema: z.object({}).strict(),
 			outputSchema: GetMqttTlsPublicKeyDataSchema,
 		},
@@ -37,7 +42,7 @@ export function registerNodeConfigTools(
 		camelToSnake('setMqttTlsKey'),
 		{
 			description:
-				'Write the MQTT broker TLS CA PEM on this node (POST /postMSQTTKey, management-signed over the PEM bytes). Use on peers after get_mqtt_tls_public_key on the relay. Restart the node (docker compose on the host) after apply. Search tags: mqtt, tls, set mqtt key, peer, relay.',
+				'Write the MQTT broker TLS CA PEM on this node (POST /postMSQTTKey, management-signed over the PEM bytes). Use on a peer after get_mqtt_tls_public_key on the relay, and only if the automatic fetch failed. Also copy the MQTT login with set_mqtt_login. Restart the node (docker compose on the host) after apply. Search tags: mqtt, tls, set mqtt key, peer, relay.',
 			inputSchema: SetMqttTlsKeyInputSchema,
 			outputSchema: SetMqttTlsKeyDataSchema.extend({
 				selectedSigningKey: SelectedSigningKeySchema.optional(),
@@ -46,6 +51,32 @@ export function registerNodeConfigTools(
 		},
 		async ({caCertPem}: {caCertPem: string}) =>
 			wrapSdk(setMqttTlsKey(config, {caCertPem})),
+	);
+
+	server.registerTool(
+		camelToSnake('getMqttLogin'),
+		{
+			description:
+				'Fetch this node’s MQTT broker login (GET /getMQTTAuth). After restart, peers fetch the login themselves. Use on the relay only if a peer could not fetch it. Search tags: mqtt, login, password, relay, peers.',
+			inputSchema: z.object({}).strict(),
+			outputSchema: GetMqttLoginDataSchema,
+		},
+		async () => wrapSdk(getMqttLogin(config)),
+	);
+
+	server.registerTool(
+		camelToSnake('setMqttLogin'),
+		{
+			description:
+				'Write the MQTT broker login on this node (POST /postMQTTAuth, management-signed JSON). Use on a peer after get_mqtt_login on the relay, and only if the automatic fetch failed. Also copy the CA PEM with set_mqtt_tls_key if that file is missing. Restart the node (docker compose on the host) after apply. Search tags: mqtt, login, password, set mqtt login, peer, relay.',
+			inputSchema: SetMqttLoginInputSchema,
+			outputSchema: SetMqttLoginDataSchema.extend({
+				selectedSigningKey: SelectedSigningKeySchema.optional(),
+				signingMessage: z.string(),
+			}),
+		},
+		async ({username, password}: {username: string; password: string}) =>
+			wrapSdk(setMqttLogin(config, {username, password})),
 	);
 
 	server.registerTool(

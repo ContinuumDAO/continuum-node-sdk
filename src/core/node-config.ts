@@ -9,12 +9,15 @@ import type {SdkResult} from './result.js';
 import {
 	DEFAULT_MANAGEMENT_SIGNING,
 	DEFAULT_PEER_MANAGEMENT_HTTP_PORT,
+	GetMqttLoginDataSchema,
 	GetMqttTlsPublicKeyDataSchema,
 	Ipv4Schema,
 	MaintenanceRestartGateDataSchema,
 	NODE_CONFIG_API_PATHS,
 	SetConfiguredNodesDataSchema,
 	SetConfiguredNodesInputSchema,
+	SetMqttLoginDataSchema,
+	SetMqttLoginInputSchema,
 	SetMqttTlsKeyDataSchema,
 	SetMqttTlsKeyInputSchema,
 	type ManagementSigningMethod,
@@ -74,6 +77,17 @@ function assertMqttCaCertPem(pem: string): SdkResult<string> {
 		return {ok: false, reason: 'caCertPem exceeds max size (512 KiB)'};
 	}
 	return {ok: true, data: trimmed};
+}
+
+function assertMqttLogin(
+	input: z.infer<typeof SetMqttLoginInputSchema>,
+): SdkResult<{username: string; password: string}> {
+	const username = input.username.trim();
+	const password = input.password.trim();
+	if (!username || !password) {
+		return {ok: false, reason: 'username and password are required'};
+	}
+	return {ok: true, data: {username, password}};
 }
 
 function normalizePeerIpv4List(peers: readonly string[]): SdkResult<string[]> {
@@ -190,6 +204,103 @@ export async function setMqttTlsKey(
 				? toSelectedSigner(built.data.selectedSigningKey)
 				: undefined,
 			signingMessage: pem,
+		},
+	};
+}
+
+/** GET /getMQTTAuth — MQTT broker login (relay export). */
+export async function getMqttLogin(
+	config: NodeSdkConfig,
+): Promise<SdkResult<z.infer<typeof GetMqttLoginDataSchema>>> {
+	const result = await managementGet<unknown>(
+		config,
+		NODE_CONFIG_API_PATHS.getMqttAuth,
+	);
+	if (!result.ok) {
+		return result;
+	}
+	const parsed = GetMqttLoginDataSchema.safeParse(result.data);
+	if (!parsed.success) {
+		return {ok: false, reason: 'GET /getMQTTAuth response failed validation.'};
+	}
+	const username = parsed.data.username.trim();
+	const password = parsed.data.password.trim();
+	if (!username || !password) {
+		return {ok: false, reason: 'GET /getMQTTAuth returned an incomplete login.'};
+	}
+	return {ok: true, data: {username, password}};
+}
+
+export async function buildSetMqttLogin(
+	config: NodeSdkConfig,
+	input: z.infer<typeof SetMqttLoginInputSchema>,
+	signing: ManagementSigningMethod = DEFAULT_MANAGEMENT_SIGNING,
+): Promise<SdkResult<BuiltManagementPostRequest>> {
+	const parsed = SetMqttLoginInputSchema.safeParse(input);
+	if (!parsed.success) {
+		return {ok: false, reason: 'Invalid set MQTT login input.'};
+	}
+	const login = assertMqttLogin(parsed.data);
+	if (!login.ok) {
+		return login;
+	}
+	return buildManagementPostRequest(
+		config,
+		{
+			path: NODE_CONFIG_API_PATHS.postMqttAuth,
+			buildRequestFields: () => ({
+				username: login.data.username,
+				password: login.data.password,
+			}),
+		},
+		signing,
+	);
+}
+
+/** POST /postMQTTAuth — write MQTT broker login (sign canonical JSON body). */
+export async function setMqttLogin(
+	config: NodeSdkConfig,
+	input: z.infer<typeof SetMqttLoginInputSchema>,
+	signing: ManagementSigningMethod = DEFAULT_MANAGEMENT_SIGNING,
+): Promise<
+	SdkResult<
+		z.infer<typeof SetMqttLoginDataSchema> & {
+			selectedSigningKey?: ReturnType<typeof toSelectedSigner>;
+			signingMessage: string;
+		}
+	>
+> {
+	const built = await buildSetMqttLogin(config, input, signing);
+	if (!built.ok) {
+		return built;
+	}
+	const signed = await managementSign(config, signing, built.data.unsignedBody);
+	if (!signed.ok) {
+		return signed;
+	}
+	const posted = await managementPost<{message?: string}>(
+		config,
+		built.data.path,
+		signed.data,
+	);
+	if (!posted.ok) {
+		return posted;
+	}
+	const data = SetMqttLoginDataSchema.safeParse({
+		message: String(posted.data.message ?? 'MQTT broker login written'),
+		restartRequired: true,
+	});
+	if (!data.success) {
+		return {ok: false, reason: 'POST /postMQTTAuth response failed validation.'};
+	}
+	return {
+		ok: true,
+		data: {
+			...data.data,
+			selectedSigningKey: built.data.selectedSigningKey
+				? toSelectedSigner(built.data.selectedSigningKey)
+				: undefined,
+			signingMessage: built.data.canonicalJson,
 		},
 	};
 }
