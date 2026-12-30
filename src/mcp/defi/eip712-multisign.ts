@@ -46,6 +46,13 @@ const DERIVE_EIP712_MULTISIGN_TOOLS = new Set([
 	'ctm_derive_build_block_trade_multisign',
 ]);
 
+const DERIVE_OWNER_LOGIN_POST_TOOLS = new Set([
+	'ctm_derive_build_transfer_spot_multisign',
+	'ctm_derive_build_withdraw_multisign',
+	'ctm_derive_build_set_session_key_multisign',
+	'ctm_derive_build_transfer_positions_multisign',
+]);
+
 const PARADEX_STARK_MULTISIGN_TOOLS_PREFIX = 'ctm_paradex_build_';
 const PARADEX_DEPOSIT_MULTISIGN_TOOL = 'ctm_paradex_build_deposit_multisign';
 
@@ -58,6 +65,13 @@ const PARADEX_SNIP12_FOLLOW_UP =
 
 const DERIVE_EIP712_FOLLOW_UP =
 	'Do not call this build tool again. EIP-712 digest (not EVM tx, no gas): trigger_sign_result without txParams; broadcast_sign_result POSTs the signature to Derive. Login headers are signed at POST time with the login session key. If Derive reports a stale nonce, rebuild. Do not retry the same signature.';
+
+const DERIVE_OWNER_LOGIN_FOLLOW_UP =
+	'Do not call this build tool again. EIP-712 digest (not EVM tx, no gas): trigger_sign_result without txParams; broadcast_sign_result POSTs the signature to Derive with a fresh owner login. That login lasts 30 minutes. If it is missing or expired, broadcast ctm_derive_build_owner_login_multisign first, then deliver this request. If Derive reports a stale nonce, rebuild. Do not retry the same signature.';
+
+function deriveEip712FollowUp(toolName: string): string {
+	return DERIVE_OWNER_LOGIN_POST_TOOLS.has(toolName) ? DERIVE_OWNER_LOGIN_FOLLOW_UP : DERIVE_EIP712_FOLLOW_UP;
+}
 
 const RYSK_EIP712_FOLLOW_UP =
 	'Do not call this build tool again. EIP-712 digest (not EVM tx, no gas): trigger_sign_result without txParams; broadcast_sign_result sends the signature to Rysk over the V12 websocket. If Rysk rejects a stale nonce or expiry, rebuild. Do not retry the same signature.';
@@ -147,6 +161,9 @@ export function eip712MultisignKeyGenHint(toolName: string): string | undefined 
 	if (HYPERLIQUID_STATIC_EIP712_MULTISIGN_TOOLS.has(toolName)) {
 		return 'keyGenId is required. EIP-712 only — do not pass useCustomGas or call get_multi_sign_gas_options. trigger_sign_result without txParams; broadcast_sign_result POSTs to Hyperliquid /exchange.';
 	}
+	if (DERIVE_OWNER_LOGIN_POST_TOOLS.has(toolName)) {
+		return 'keyGenId is required. EIP-712 only — do not pass useCustomGas. trigger_sign_result without txParams; broadcast_sign_result POSTs to Derive with a fresh owner login.';
+	}
 	if (DERIVE_EIP712_MULTISIGN_TOOLS.has(toolName)) {
 		return 'keyGenId is required. EIP-712 only — do not pass useCustomGas. trigger_sign_result without txParams; broadcast_sign_result POSTs to Derive. The login session key does not sign the order.';
 	}
@@ -173,7 +190,7 @@ export function eip712MultisignFollowUp(
 		return HYPERLIQUID_EXCHANGE_EIP712_FOLLOW_UP;
 	}
 	if (DERIVE_EIP712_MULTISIGN_TOOLS.has(toolName)) {
-		return DERIVE_EIP712_FOLLOW_UP;
+		return deriveEip712FollowUp(toolName);
 	}
 	if (RYSK_EIP712_MULTISIGN_TOOLS.has(toolName)) {
 		return RYSK_EIP712_FOLLOW_UP;
@@ -185,7 +202,7 @@ export function eip712MultisignFollowUp(
 		return HYPERLIQUID_BRACKET_EIP712_FOLLOW_UP;
 	}
 	if (toolName.includes('derive') && isEip712BodyForSign(bodyForSign)) {
-		return DERIVE_EIP712_FOLLOW_UP;
+		return deriveEip712FollowUp(toolName);
 	}
 	if (isParadexStarkMultisignTool(toolName)) {
 		return PARADEX_SNIP12_FOLLOW_UP;

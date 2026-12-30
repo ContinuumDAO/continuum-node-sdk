@@ -131,7 +131,10 @@ export async function deliverDerivePersonalSign(args: {
 		const normalized = await normalizeDeriveOwnerLoginSignature(owner, timestamp, signatureHex).catch(() => null);
 		if (!normalized) return {ok: false, reason: 'Owner login signature does not recover to this KeyGen.'};
 		saveDeriveOwnerLogin(owner, timestamp, normalized);
-		return {ok: true, data: `Derive owner login saved for ${owner}. Broadcast set_session_key next.`};
+		return {
+			ok: true,
+			data: `Derive owner login saved for ${owner}. It lasts 30 minutes. Use it to register the order-book key, or to POST withdraw or transfer.`,
+		};
 	}
 	if (delivery.kind === 'derive_competition_proof') {
 		return {ok: true, data: signatureHex};

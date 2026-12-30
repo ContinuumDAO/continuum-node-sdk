@@ -109,4 +109,22 @@ describe('eip712MultisignFollowUp', () => {
 		});
 		assert.match(followUp ?? '', /normalTpsl/);
 	});
+
+	it('tells Derive orders to POST with the session key', () => {
+		const followUp = eip712MultisignFollowUp('ctm_derive_build_place_order_multisign', {});
+		assert.match(followUp ?? '', /login session key/);
+	});
+
+	it('tells Derive withdraw and transfer to POST with a fresh owner login', () => {
+		for (const tool of [
+			'ctm_derive_build_withdraw_multisign',
+			'ctm_derive_build_transfer_spot_multisign',
+			'ctm_derive_build_transfer_positions_multisign',
+			'ctm_derive_build_set_session_key_multisign',
+		]) {
+			const followUp = eip712MultisignFollowUp(tool, {});
+			assert.match(followUp ?? '', /fresh owner login/);
+			assert.match(followUp ?? '', /ctm_derive_build_owner_login_multisign/);
+		}
+	});
 });
